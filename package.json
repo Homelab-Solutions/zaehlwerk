@@ -1,6 +1,6 @@
 {
   "name": "zaehlwerk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "description": "Erfassung und Auswertung von Zaehlerstaenden (Haus mit Mietwohnung)",

@@ -5,7 +5,7 @@
 # Basis-Image node:20 mit eingebundenem Projektordner und "npm install" beim
 # Containerstart - das bleibt bewusst unveraendert, damit der automatische
 # Deploy-Ablauf der AppFactory (docker compose up -d) nicht beeintraechtigt wird.
-FROM node:20-slim
+FROM mirror.gcr.io/library/node:20-slim
 LABEL org.opencontainers.image.source="https://github.com/Homelab-Solutions/zaehlwerk"
 RUN apt-get update && apt-get install -y --no-install-recommends gosu && rm -rf /var/lib/apt/lists/*
 
