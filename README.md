@@ -615,3 +615,7 @@ Erster Administrator: `ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD`; ohne Pas
 
 Update: neues Image ziehen und den Container neu erstellen. Sicherung: den Datenordner kopieren.
 Zurück auf eine frühere Version: den entsprechenden Versions-Tag verwenden.
+
+## Support
+
+E-Mail: info@mildenberger.ms
