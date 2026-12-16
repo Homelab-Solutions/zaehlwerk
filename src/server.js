@@ -57,6 +57,7 @@ async function main() {
   // Dezimalstellen weglassen, Schaetzungen ganzzahlig) - Auftrag "Zahlen- und
   // Datumsformate".
   app.locals.formatWert = require('./lib/zahlenFormat').formatWert;
+  app.locals.formatZahl = require('./lib/zahlenFormat').formatZahl;
   app.locals.productName = config.PRODUCT_NAME;
 
   app.use(helmet({
@@ -115,7 +116,7 @@ async function main() {
   });
 
   app.listen(config.PORT, '0.0.0.0', () => {
-    console.log(`Zaehlerstandsermittlung laeuft auf 0.0.0.0:${config.PORT} (DB_DRIVER=${config.DB_DRIVER})`);
+    console.log(`Zaehlwerk laeuft auf 0.0.0.0:${config.PORT} (DB_DRIVER=${config.DB_DRIVER})`);
   });
 
   scheduler.start();

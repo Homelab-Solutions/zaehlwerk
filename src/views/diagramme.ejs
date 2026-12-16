@@ -1,51 +1,72 @@
 <%- include('partials/header', { titel }) %>
 <h1>Diagramme</h1>
 
-<div class="karte">
-  <form id="diagramm-formular" class="formular">
-    <label>Zählerarten (mehrere möglich, nur bei gleicher Einheit sinnvoll vergleichbar)
-      <select name="meterTypeIds" id="meterTypeIds" multiple size="6">
-        <% meterTypes.forEach(t => { %>
-          <option value="<%= t.id %>" data-unit="<%= t.unit %>"><%= t.label %> (<%= t.unit %>)</option>
-        <% }) %>
-      </select>
-    </label>
-    <label>Von
-      <input type="date" name="von" id="von">
-    </label>
-    <label>Bis
-      <input type="date" name="bis" id="bis">
-    </label>
-    <label class="inline"><input type="checkbox" id="vorjahr"> Vorjahreszeitraum einblenden</label>
-    <button type="button" id="diagramm-laden">Anzeigen</button>
+<div class="karte karte-einblenden">
+  <h2>Zähler auswählen</h2>
+  <p class="text-schwach">Jeder einzelne Zähler lässt sich anhaken, auch mehrere gleichzeitig. Zähler mit unterschiedlichen Einheiten (m³ und kWh) erhalten je eine eigene Achse. Ausgebaute Zähler sind für die Historie weiterhin wählbar.</p>
+  <form id="diagramm-formular" class="formular" style="max-width:none" onsubmit="return false">
+    <div class="auswahl-aktionen">
+      <button type="button" id="auswahl-alle" class="knopf-sekundaer">Alle Zähler</button>
+      <button type="button" id="auswahl-aktive" class="knopf-sekundaer">Nur aktive Zähler</button>
+      <button type="button" id="auswahl-keine" class="knopf-sekundaer">Keine</button>
+    </div>
+    <div id="zaehler-auswahl" class="zaehler-auswahl" aria-live="polite">
+      <p class="text-schwach">Zähler werden geladen …</p>
+    </div>
+    <div class="diagramm-optionen">
+      <label>Von
+        <input type="date" name="von" id="von">
+      </label>
+      <label>Bis
+        <input type="date" name="bis" id="bis">
+      </label>
+      <label class="inline"><input type="checkbox" id="prognose-an" checked> Prognose der nächsten 6 Monate</label>
+      <label class="inline"><input type="checkbox" id="vorjahr"> Vorjahreszeitraum einblenden</label>
+    </div>
   </form>
 </div>
 
-<div class="karte">
-  <canvas id="zaehler-chart" height="100"></canvas>
-  <p class="text-schwach">Schätzwerte sind als Rauten markiert, Werte nach einem Zählerwechsel beginnen als neue Linie (kein Verbrauch wird über den Wechsel hinweg berechnet).</p>
+<div class="karte karte-einblenden" style="--i:1">
+  <div class="chart-box">
+    <canvas id="zaehler-chart" role="img" aria-label="Liniendiagramm der gewählten Zählerstände mit Prognose"></canvas>
+    <div id="chart-leer" class="chart-leer">Wählen Sie oben einen oder mehrere Zähler aus.</div>
+  </div>
+  <div class="chart-legende-hinweis">
+    <span><span class="legende-linie"></span>Messwerte (Rauten = Schätzwerte, Kreuze = nicht ermittelbar)</span>
+    <span><span class="legende-linie gestrichelt"></span>Prognose, 6 Monate (unverbindlich)</span>
+    <span>Neue Linie nach einem Zählerwechsel: Es wird nie über einen Wechsel hinweg gerechnet.</span>
+  </div>
+  <div id="chart-hinweise" class="text-schwach" aria-live="polite"></div>
 </div>
 
-<div class="karte">
+<div class="karte karte-einblenden" style="--i:2" id="prognose-karte">
+  <h2>Prognose für die nächsten 6 Monate</h2>
+  <p class="text-schwach">Unverbindliche statistische Hochrechnung aus der bisherigen Messhistorie je Zähler (Heizung und Gas saisonal). Wird nirgends gespeichert und nicht exportiert; keine KI-Prognose.</p>
+  <div id="prognose-kacheln" class="prognose-kacheln"></div>
+</div>
+
+<div class="karte karte-einblenden" style="--i:3">
   <h2>Verbrauch je Ablesezeitraum</h2>
   <div id="verbrauch-tabelle"></div>
 </div>
 
-<div class="karte">
-  <h2>Prognose (ohne KI)</h2>
-  <p class="text-schwach">Unverbindliche statistische Hochrechnung aus der bisherigen Messhistorie (bei Heizung/Gas saisonal, siehe Hinweise unten). Wird nirgends gespeichert und nicht exportiert.</p>
-  <form id="prognose-formular" class="formular">
-    <label>Zählerart
-      <select name="meterTypeId" id="prognose-typ">
-        <% meterTypes.forEach(t => { %><option value="<%= t.id %>"><%= t.label %></option><% }) %>
-      </select>
-    </label>
-    <label>Prognosezeitraum (Tage)
-      <input type="number" name="tage" id="prognose-tage" value="90" min="1" max="730">
-    </label>
-    <button type="button" id="prognose-laden">Prognose berechnen</button>
-  </form>
-  <div id="prognose-ergebnis"></div>
+<div class="karte karte-einblenden" style="--i:4">
+  <details>
+    <summary><strong>Weitere Prognose: freier Zeitraum je Zählerart</strong></summary>
+    <p class="text-schwach">Summe des erwarteten Verbrauchs aller Zähler einer Zählerart für einen frei gewählten Zeitraum.</p>
+    <form id="prognose-formular" class="formular">
+      <label>Zählerart
+        <select name="meterTypeId" id="prognose-typ">
+          <% meterTypes.forEach(t => { %><option value="<%= t.id %>"><%= t.label %></option><% }) %>
+        </select>
+      </label>
+      <label>Prognosezeitraum (Tage)
+        <input type="number" name="tage" id="prognose-tage" value="90" min="1" max="730">
+      </label>
+      <button type="button" id="prognose-laden">Prognose berechnen</button>
+    </form>
+    <div id="prognose-ergebnis"></div>
+  </details>
 </div>
 
 <script src="/vendor/chartjs/chart.umd.js"></script>

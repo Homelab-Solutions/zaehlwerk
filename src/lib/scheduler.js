@@ -22,7 +22,9 @@ async function pruefeEichfristen() {
       .where('meters.eichfrist_benachrichtigen', true)
       .whereNotNull('meters.eich_frist');
 
-    const faellig = meters.filter((m) => new Date(m.eich_frist) <= grenze);
+    // Auf der Uebersicht ausgeblendete Fristen werden auch nicht per Mail gemeldet.
+    const faellig = meters.filter((m) => new Date(m.eich_frist) <= grenze
+      && m.eichfrist_ausgeblendet !== String(m.eich_frist).slice(0, 10));
     const nochNichtBenachrichtigt = faellig.filter((m) => {
       if (!m.eichfrist_notified_at) return true;
       // erneut benachrichtigen, falls die Eichfrist seit der letzten Meldung

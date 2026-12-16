@@ -51,21 +51,21 @@ function parseMesswert(rohwert) {
   return { ok: true, value: zahl };
 }
 
-// Anzeige eines gespeicherten Messwerts (decimal(14,3)): nachgestellte
-// Null-Dezimalstellen werden weggelassen, aber mindestens 2 tatsaechlich von
-// Null verschiedene Nachkommastellen bleiben erhalten (z. B. 5678.000 -> "5678",
-// 12.500 -> "12,50", 123.456 -> "123,456"). Es wird nie gerundet - volle
-// gespeicherte Praezision bleibt erhalten, nur die Darstellung wird gekuerzt.
-function formatMesswert(value) {
+// Einheitliche Zahlenanzeige: Dezimalkomma, keine Tausenderpunkte (sonst waere
+// "." mit dem Dezimalzeichen verwechselbar), keine nachgestellten Nullen.
+function formatZahl(value, maxStellen = 3) {
   const n = Number(value);
   if (!Number.isFinite(n)) return String(value);
-  const vorzeichen = n < 0 ? '-' : '';
-  const fixed = Math.abs(n).toFixed(3);
-  const [ganz, dez] = fixed.split('.');
-  if (/^0+$/.test(dez)) return vorzeichen + ganz;
-  let gekuerzt = dez;
-  while (gekuerzt.length > 2 && gekuerzt.endsWith('0')) gekuerzt = gekuerzt.slice(0, -1);
-  return `${vorzeichen}${ganz},${gekuerzt}`;
+  let text = n.toFixed(maxStellen);
+  if (text.includes('.')) text = text.replace(/0+$/, '').replace(/\.$/, '');
+  if (text === '-0') text = '0';
+  return text.replace('.', ',');
+}
+
+// Anzeige eines gespeicherten Messwerts (decimal(14,3)): es wird nie gerundet,
+// z. B. 125.800 -> "125,8", 5678.000 -> "5678", 123.456 -> "123,456".
+function formatMesswert(value) {
+  return formatZahl(value, 3);
 }
 
 // Schaetzwerte werden auf ganze Zahlen gerundet und ohne Dezimalstellen angezeigt.
@@ -117,4 +117,4 @@ function parseDatumFlexibel(text) {
   return null;
 }
 
-module.exports = { parseMesswert, formatMesswert, formatSchaetzwert, formatWert, parseDatumFlexibel };
+module.exports = { parseMesswert, formatZahl, formatMesswert, formatSchaetzwert, formatWert, parseDatumFlexibel };

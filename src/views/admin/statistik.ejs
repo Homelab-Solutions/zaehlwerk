@@ -21,7 +21,7 @@
             <tr>
               <td data-label="Zählerart"><%= z.meterType.label %><%= z.richtung ? (z.richtung === 'verbrauch' ? ' (Verbrauch)' : ' (Einspeisung)') : '' %><%= z.teil ? (z.teil === 'kwh' ? ' (kWh)' : ' (m³)') : '' %></td>
               <td data-label="Jahr"><%= j.jahr %></td>
-              <td data-label="Verbrauch"><%= j.summe.toFixed(2) %> <%= z.meterType.unit %></td>
+              <td data-label="Verbrauch"><%= formatZahl(j.summe, 2) %> <%= z.meterType.unit %></td>
               <td data-label="Ablese-Intervalle"><%= j.intervalle %></td>
             </tr>
           <% }) %>

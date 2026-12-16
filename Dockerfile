@@ -6,6 +6,8 @@
 # Containerstart - das bleibt bewusst unveraendert, damit der automatische
 # Deploy-Ablauf der AppFactory (docker compose up -d) nicht beeintraechtigt wird.
 FROM node:20-slim
+LABEL org.opencontainers.image.source="https://github.com/Homelab-Solutions/zaehlwerk"
+RUN apt-get update && apt-get install -y --no-install-recommends gosu && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -14,11 +16,14 @@ RUN npm ci --omit=dev
 COPY src ./src
 COPY public ./public
 
-ENV PORT=3008
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
+ENV PORT=3008 DATA_DIR=/app/data NODE_ENV=production
 EXPOSE 3008
 
 # Persistente Daten (SQLite-Datei, Fotos, Vorlagen, Exporte, secrets.json) -
 # bei Unraid als Appdata-Pfad einzubinden (siehe docs/UNRAID.md).
 VOLUME ["/app/data"]
 
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "src/server.js"]

@@ -15,6 +15,9 @@ function buildKnexConfig() {
         database: m.database,
         timezone: 'Z',
         decimalNumbers: true,
+        // Reine Datumsspalten (Eich-, Einbau-, Ausbaudatum) als 'JJJJ-MM-TT'
+        // liefern wie SQLite - als Date-Objekt brachen Formular und Anzeige.
+        dateStrings: ['DATE'],
       },
       pool: { min: 0, max: 10 },
       migrations: { directory: path.join(__dirname, 'migrations') },
@@ -37,5 +40,15 @@ function buildKnexConfig() {
 }
 
 const knex = require('knex')(buildKnexConfig());
+
+// Zeitwert fuer DATETIME-Spalten bindbar machen: mysql2/MariaDB lehnt ISO-Strings
+// mit "T"/"Z" ab (Incorrect datetime value), nimmt aber ein Date-Objekt (timezone 'Z').
+// better-sqlite3 kann kein Date binden, dort bleibt es ein ISO-String.
+knex.zeit = (wert) => {
+  if (wert === null || wert === undefined || wert === '') return wert;
+  const d = wert instanceof Date ? wert : new Date(wert);
+  if (Number.isNaN(d.getTime())) throw new Error(`Ungültiger Zeitwert: ${wert}`);
+  return config.DB_DRIVER === 'mariadb' ? d : d.toISOString();
+};
 
 module.exports = knex;

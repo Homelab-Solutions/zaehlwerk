@@ -29,7 +29,7 @@ async function commitZeilen(validierteZeilen, userId, stammdaten = null) {
         const meterRow = await trx('meters').where({ id: meterId }).first();
         meterTypeId = meterRow.meter_type_id;
       }
-      await trx('readings').insert({ ...z.aufgeloest, meter_id: meterId, meter_type_id: meterTypeId, created_by: userId });
+      await trx('readings').insert({ ...z.aufgeloest, reading_at: knex.zeit(z.aufgeloest.reading_at), meter_id: meterId, meter_type_id: meterTypeId, created_by: userId });
       eingefuegt++;
     }
   });

@@ -16,9 +16,7 @@ function argvValue(flag) {
 const PORT = Number(argvValue('--port') || process.env.PORT || 3008);
 const DB_DRIVER = (process.env.DB_DRIVER || 'sqlite').trim();
 // Vorlaeufiger, konfigurierbarer Produktname fuer die Anzeige (Titel, Kopfzeile,
-// E-Mail-Betreffs) - rein kosmetisch. Der technische Projekt-Slug
-// "zaehlerstandsermittlung-1" (Ordner, Compose, Datenbankname) bleibt davon
-// unberuehrt (Auftrag Abschnitt 6: keine Namensverfuegbarkeit geprueft).
+// E-Mail-Betreffs). Ordner, Repository und Image heissen "zaehlwerk".
 const PRODUCT_NAME = (process.env.PRODUCT_NAME || 'Zählwerk').trim();
 
 module.exports = {
@@ -38,7 +36,7 @@ module.exports = {
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'appfactory_admin',
     password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'zaehlerstandsermittlung-1_db',
+    database: process.env.DB_NAME || 'zaehlwerk',
   },
   adminBootstrap: {
     email: (process.env.ADMIN_INITIAL_EMAIL || 'admin@local').trim(),

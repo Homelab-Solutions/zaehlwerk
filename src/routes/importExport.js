@@ -23,7 +23,7 @@ router.get('/export', requireAuth, requireAdmin, (req, res) => {
 router.get('/export/json', requireAuth, requireAdmin, async (req, res) => {
   const alle = await daten.gatherAll();
   await audit.log(req.user.id, 'export_json', null);
-  res.setHeader('Content-Disposition', 'attachment; filename="zaehlerstandsermittlung-export.json"');
+  res.setHeader('Content-Disposition', 'attachment; filename="zaehlwerk-export.json"');
   res.json(alle);
 });
 

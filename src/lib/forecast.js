@@ -1,6 +1,7 @@
 const knex = require('../db/knex');
 const { consumptionBetween } = require('./consumption');
 const { teilungFuerTyp } = require('./meterTypen');
+const { formatZahl } = require('./zahlenFormat');
 
 // Heizperiode als plausible Ausgangsannahme: ca. Oktober bis Mai. Dient nur der
 // saisonalen PROGNOSE (Anzeige) - nirgends fuer echte Messwerte/Abrechnung verwendet.
@@ -28,8 +29,10 @@ function istGasTyp(meterType) {
   return /gas/i.test(meterType.key || '');
 }
 
-async function sammleSegmente(meterTypeId, { feld = null, wert = null } = {}) {
-  const meters = await knex('meters').where({ meter_type_id: meterTypeId });
+async function sammleSegmente(meterTypeId, { feld = null, wert = null, meterId = null } = {}) {
+  let meterQuery = knex('meters').where({ meter_type_id: meterTypeId });
+  if (meterId) meterQuery = meterQuery.andWhere({ id: meterId });
+  const meters = await meterQuery;
   const segmente = [];
   for (const meter of meters) {
     let q = knex('readings').where({ meter_id: meter.id });
@@ -102,9 +105,9 @@ function schaetzeZuwachs({ meterType, segmente, von, tageAnzahl }) {
         grob: false,
         methode: 'Saisonale Hochrechnung (Heizperiode ca. Oktober-Mai getrennt von den Sommermonaten betrachtet)',
         einschraenkungen: [
-          `Heizperiode: ca. ${rateHeiz.toFixed(4)} Einheiten/Tag aus ${anzahlHeiz} Messintervall(en).`,
+          `Heizperiode: ca. ${formatZahl(rateHeiz, 4)} Einheiten/Tag aus ${anzahlHeiz} Messintervall(en).`,
           anzahlSommer > 0
-            ? `Außerhalb der Heizperiode: ca. ${rateSommer.toFixed(4)} Einheiten/Tag aus ${anzahlSommer} Messintervall(en).`
+            ? `Außerhalb der Heizperiode: ca. ${formatZahl(rateSommer, 4)} Einheiten/Tag aus ${anzahlSommer} Messintervall(en).`
             : 'Außerhalb der Heizperiode liegen noch keine Messintervalle vor - für diese Tage wird kein Verbrauch angenommen.',
           'Saisonale Schätzung auf Basis der Messhistorie, keine KI-Prognose; Witterung und Nutzungsverhalten können abweichen.',
         ],
@@ -121,8 +124,8 @@ function schaetzeZuwachs({ meterType, segmente, von, tageAnzahl }) {
         grob: false,
         methode: 'Saisonale Hochrechnung: ganzjähriger Grundverbrauch (Warmwasser, aus den Sommermonaten) plus zusätzlicher Verbrauch in der Heizperiode',
         einschraenkungen: [
-          `Grundverbrauch (ganzjährig, aus Sommermonaten): ca. ${grundrate.toFixed(4)} Einheiten/Tag aus ${anzahlSommer} Messintervall(en).`,
-          `Zusätzlicher Verbrauch in der Heizperiode: ca. ${zusatzrate.toFixed(4)} Einheiten/Tag aus ${anzahlHeiz} Messintervall(en).`,
+          `Grundverbrauch (ganzjährig, aus Sommermonaten): ca. ${formatZahl(grundrate, 4)} Einheiten/Tag aus ${anzahlSommer} Messintervall(en).`,
+          `Zusätzlicher Verbrauch in der Heizperiode: ca. ${formatZahl(zusatzrate, 4)} Einheiten/Tag aus ${anzahlHeiz} Messintervall(en).`,
           'Saisonale Schätzung auf Basis der Messhistorie, keine KI-Prognose; Witterung und Nutzungsverhalten können abweichen.',
         ],
       };
@@ -249,4 +252,68 @@ async function aktuellerStandSchaetzung(meterId, { feld = null, wert = null } = 
   };
 }
 
-module.exports = { forecastForType, aktuellerStandSchaetzung };
+// Prognose-VERLAUF fuer die Diagramme: voraussichtlicher Zaehlerstand eines
+// einzelnen Zaehlers (und Teilwerts) in woechentlichen Schritten vom letzten
+// Messwert bis `monate` Monate ab heute. Ausschliesslich Anzeige, wird nirgends
+// gespeichert. Basis sind zuerst die Messintervalle des Zaehlers selbst; hat er
+// noch keine, werden die Intervalle aller Zaehler derselben Zaehlerart
+// verwendet (im Ergebnis vermerkt). Ausgebaute (inaktive) Zaehler bekommen
+// keine Prognose, da sie keine weiteren Messwerte mehr liefern.
+async function prognoseVerlaufFuerZaehler(meterId, { feld = null, wert = null, monate = 6 } = {}) {
+  const meter = await knex('meters').where({ id: meterId }).first();
+  if (!meter) return { moeglich: false, grund: 'Zähler nicht gefunden.' };
+  if (!meter.active) return { moeglich: false, grund: 'Ausgebauter/inaktiver Zähler - keine Prognose.' };
+
+  let letzteQuery = knex('readings').where({ meter_id: meterId });
+  if (feld) letzteQuery = letzteQuery.andWhere({ [feld]: wert });
+  const letzte = await letzteQuery.orderBy('reading_at', 'desc').first();
+  if (!letzte) return { moeglich: false, grund: 'Noch keine Messwerte.' };
+
+  const meterType = await knex('meter_types').where({ id: meter.meter_type_id }).first();
+  let segmente = await sammleSegmente(meter.meter_type_id, { feld, wert, meterId });
+  let basisHinweis = null;
+  if (segmente.length === 0) {
+    segmente = await sammleSegmente(meter.meter_type_id, { feld, wert });
+    if (segmente.length > 0) basisHinweis = 'Dieser Zähler hat noch keine zwei Messungen; die Prognose nutzt die Verbrauchswerte aller Zähler dieser Zählerart.';
+  }
+  if (segmente.length === 0) {
+    return { moeglich: false, grund: 'Für eine Prognose werden mindestens zwei Messungen desselben Zählers benötigt.' };
+  }
+
+  const start = new Date(letzte.reading_at);
+  const ende = new Date();
+  ende.setMonth(ende.getMonth() + monate);
+  if (ende.getTime() <= start.getTime()) return { moeglich: false, grund: 'Letzter Messwert liegt nach dem Prognosezeitraum.' };
+
+  const TAG_MS = 24 * 60 * 60 * 1000;
+  const gesamtTage = (ende.getTime() - start.getTime()) / TAG_MS;
+  const basisWert = Number(letzte.value);
+  const punkte = [{ t: start.getTime(), wert: basisWert }];
+  let methode = null;
+  let grob = false;
+  let einschraenkungen = [];
+  for (let tage = 7; ; tage += 7) {
+    const letzterSchritt = tage >= gesamtTage;
+    const d = letzterSchritt ? gesamtTage : tage;
+    const erg = schaetzeZuwachs({ meterType, segmente, von: start, tageAnzahl: d });
+    if (!erg.moeglich) return { moeglich: false, grund: 'Aus den vorhandenen Messwerten lässt sich keine Rate ermitteln.' };
+    methode = erg.methode;
+    grob = erg.grob;
+    einschraenkungen = erg.einschraenkungen;
+    punkte.push({ t: start.getTime() + d * TAG_MS, wert: basisWert + erg.zuwachs });
+    if (letzterSchritt) break;
+  }
+  if (basisHinweis) einschraenkungen = [basisHinweis, ...einschraenkungen];
+  return {
+    moeglich: true,
+    monate,
+    grob,
+    methode,
+    einschraenkungen,
+    punkte,
+    endwert: punkte[punkte.length - 1].wert,
+    zuwachs: punkte[punkte.length - 1].wert - basisWert,
+  };
+}
+
+module.exports = { forecastForType, aktuellerStandSchaetzung, prognoseVerlaufFuerZaehler };

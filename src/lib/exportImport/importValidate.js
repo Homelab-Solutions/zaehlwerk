@@ -121,7 +121,7 @@ async function validiereZeilen(rohZeilen, stammdaten = null) {
       } else {
         gesehenInDieserDatei.add(batchSchluessel);
         if (meter.id !== null) {
-          const dubletteQuery = knex('readings').where({ meter_id: meter.id, reading_at: readingAt });
+          const dubletteQuery = knex('readings').where({ meter_id: meter.id, reading_at: knex.zeit(readingAt) });
           if (stromRichtung) dubletteQuery.andWhere({ strom_richtung: stromRichtung });
           if (waermeTeil) dubletteQuery.andWhere({ waerme_teil: waermeTeil });
           const vorhanden = await dubletteQuery.first();

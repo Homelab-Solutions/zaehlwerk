@@ -59,50 +59,73 @@ async function latestPerMeter() {
   return result;
 }
 
-// Zeitreihe aller Messwerte eines Zaehlertyps im Zeitraum, inkl. Zaehlerwechsel-Markern,
-// fuer Diagramme. Liefert pro beteiligtem Zaehler eine eigene Segment-Liste. Bei
-// Stromzaehlern (Verbrauch/Einspeisung) und Waermemengenzaehlern (kWh/m³) werden
-// die Teilwerte als getrennte Segment-Reihen gefuehrt (sonst wuerde der Verbrauch
-// faelschlich zwischen den Teilwerten berechnet, da beide zum selben Ablesedatum
-// gehoeren).
+// Zeitreihe der Messwerte EINES Zaehlers (je Teilwert eine Segment-Reihe) im
+// Zeitraum, inkl. Markierung von Schaetzwerten und nicht ermittelbaren
+// Verbraeuchen. Gemeinsame Grundlage fuer die Auswahl nach Zaehlerart UND nach
+// einzelnem Zaehler. Bei Stromzaehlern (Verbrauch/Einspeisung) und
+// Waermemengenzaehlern (kWh/m³) werden die Teilwerte als getrennte Reihen
+// gefuehrt (sonst wuerde der Verbrauch faelschlich zwischen den Teilwerten
+// berechnet, da beide zum selben Ablesedatum gehoeren).
+async function reihenFuerZaehler(meter, meterType, von, bis) {
+  const teilung = teilungFuerTyp(meterType);
+  const vonMs = von ? new Date(von).getTime() : null;
+  const bisMs = bis ? new Date(bis).getTime() : null;
+  const reihen = [];
+  for (const wert of teilung.werte) {
+    let q = knex('readings').where({ meter_id: meter.id });
+    if (teilung.feld) q = q.andWhere({ [teilung.feld]: wert });
+    const alle = await q.orderBy('reading_at', 'asc');
+    if (alle.length === 0) continue;
+    const punkte = [];
+    for (let idx = 0; idx < alle.length; idx++) {
+      const curr = alle[idx];
+      const t = new Date(curr.reading_at).getTime();
+      if ((vonMs !== null && t < vonMs) || (bisMs !== null && t > bisMs)) continue;
+      const verbrauch = consumptionBetween(idx > 0 ? alle[idx - 1] : null, curr);
+      punkte.push({
+        reading: curr,
+        verbrauch: verbrauch && !verbrauch.anomalie ? verbrauch.value : null,
+        anomalie: verbrauch ? verbrauch.anomalie : false,
+        geschaetzt: curr.status === 'geschaetzt',
+        vorher: idx > 0 ? alle[idx - 1] : null,
+      });
+    }
+    if (punkte.length > 0) {
+      reihen.push({
+        meter,
+        richtung: teilung.feld === 'strom_richtung' ? wert : null,
+        teil: teilung.feld === 'waerme_teil' ? wert : null,
+        punkte,
+      });
+    }
+  }
+  return reihen;
+}
+
+// Zeitreihen fuer eine Auswahl einzelner Zaehler (Mehrfachauswahl moeglich).
+// Aktive UND ausgebaute/inaktive Zaehler sind auswaehlbar, damit auch die
+// Historie ersetzter Zaehler angezeigt werden kann.
+async function timelineForMeters(meterIds, von, bis) {
+  if (!meterIds || meterIds.length === 0) return [];
+  const meters = await knex('meters').whereIn('id', meterIds).orderBy('einbau_datum');
+  const typen = new Map((await knex('meter_types')).map((t) => [t.id, t]));
+  const reihen = [];
+  for (const meter of meters) {
+    const typ = typen.get(meter.meter_type_id);
+    if (!typ) continue;
+    reihen.push(...(await reihenFuerZaehler(meter, typ, von, bis)));
+  }
+  return reihen;
+}
+
+// Zeitreihe aller Messwerte eines Zaehlertyps (alle Zaehler dieser Zaehlerart).
 async function timelineForType(meterTypeId, von, bis) {
   const meterType = await knex('meter_types').where({ id: meterTypeId }).first();
-  const teilung = teilungFuerTyp(meterType);
+  if (!meterType) return [];
   const meters = await knex('meters').where({ meter_type_id: meterTypeId }).orderBy('einbau_datum');
   const reihen = [];
   for (const meter of meters) {
-    for (const wert of teilung.werte) {
-      let q = knex('readings').where({ meter_id: meter.id });
-      if (teilung.feld) q = q.andWhere({ [teilung.feld]: wert });
-      const alle = await q.orderBy('reading_at', 'asc');
-      if (alle.length === 0) continue;
-      const imZeitraum = alle.filter((r) => {
-        const t = new Date(r.reading_at).getTime();
-        return (!von || t >= new Date(von).getTime()) && (!bis || t <= new Date(bis).getTime());
-      });
-      if (imZeitraum.length === 0) continue;
-      const punkte = [];
-      for (let i = 0; i < imZeitraum.length; i++) {
-        const curr = imZeitraum[i];
-        const prevGlobalIndex = alle.findIndex((r) => r.id === curr.id) - 1;
-        const prev = prevGlobalIndex >= 0 ? alle[prevGlobalIndex] : null;
-        const verbrauch = consumptionBetween(prev, curr);
-        punkte.push({
-          reading: curr,
-          verbrauch: verbrauch && !verbrauch.anomalie ? verbrauch.value : null,
-          anomalie: verbrauch ? verbrauch.anomalie : false,
-          geschaetzt: curr.status === 'geschaetzt',
-        });
-      }
-      if (punkte.length > 0) {
-        reihen.push({
-          meter,
-          richtung: teilung.feld === 'strom_richtung' ? wert : null,
-          teil: teilung.feld === 'waerme_teil' ? wert : null,
-          punkte,
-        });
-      }
-    }
+    reihen.push(...(await reihenFuerZaehler(meter, meterType, von, bis)));
   }
   return reihen;
 }
@@ -150,4 +173,4 @@ async function jahresverbrauchJeTyp() {
   return ergebnis;
 }
 
-module.exports = { consumptionBetween, latestPerMeter, timelineForType, jahresverbrauchJeTyp };
+module.exports = { consumptionBetween, latestPerMeter, timelineForType, timelineForMeters, jahresverbrauchJeTyp };

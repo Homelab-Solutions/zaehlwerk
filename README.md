@@ -1,4 +1,4 @@
-# Zaehlerstandsermittlung ("Zählwerk")
+# Zählwerk
 
 Web-App zur Erfassung und Auswertung der Zaehlerstaende eines Hauses mit Mietwohnung
 (Kaltwasser, Warmwasser, Heizung, Gas, Strom - jeweils Haus gesamt und Mietwohnung).
@@ -9,19 +9,20 @@ Web-App zur Erfassung und Auswertung der Zaehlerstaende eines Hauses mit Mietwoh
 **Produktname:** Die Anwendung zeigt sich seit dem Auftrag "Messwerte-Tabelle,
 Zählerverwaltung, Import/Export, Rechtliches" unter dem vorläufigen,
 konfigurierbaren Anzeigenamen **„Zählwerk“** (Umgebungsvariable `PRODUCT_NAME`,
-Standard „Zählwerk“) - rein kosmetisch (Titel, Kopfzeile, E-Mail-Betreffs). Der
-technische AppFactory-Projekt-Slug `zaehlerstandsermittlung-1` (Ordner,
-Compose-Service, Datenbankname) bleibt unverändert. Es wurde keine Marken-
+Standard „Zählwerk“) - rein kosmetisch (Titel, Kopfzeile, E-Mail-Betreffs). Ordner,
+Repository und Image heißen seit dem 16.12.2026 `zaehlwerk`. Es wurde keine Marken-
 oder Namensverfügbarkeit geprüft. Strukturelle Vorbereitung für eine spätere
 Veröffentlichung als Unraid Community Applications Docker-App: siehe
 `docs/UNRAID.md` (nicht veröffentlicht, nur vorbereitet).
 
 ## Funktionen
 
-- Dashboard mit aktuellen Zählerständen (eindeutig als "Gruppe – Bezeichnung"
-  angezeigt, z. B. "Mietwohnung – Kaltwasser"), letztem Ablesedatum, Verbrauch
-  seit der vorherigen Ablesung und anstehenden/abgelaufenen Eichfristen; nach
-  Ablesedatum sortiert (nicht nach Erfassungszeitpunkt).
+- Übersicht der Zählerstände als schlanke Liste je Zählergruppe (Stand, Datum,
+  Verbrauch seit der vorherigen Ablesung); ein Klick auf einen Zähler öffnet
+  Verlauf, Schätzung für heute und 6-Monats-Prognose in einem Fenster.
+- Eichfrist-Hinweise (abgelaufen oder in 90 Tagen fällig) lassen sich als Admin
+  je Zähler und Frist wegklicken (auch keine E-Mail mehr) und wieder einblenden.
+- Zahlen durchgehend mit Dezimalkomma, ohne Tausenderpunkte.
 - Admin-verwaltete Zählergruppen (z. B. "Haupthaus", "Mietwohnung", unter
   Administration -> Zählergruppen) - bereits verwendete Gruppen werden nicht
   gelöscht, nur deaktiviert. Jeder Zähler wird genau einer Gruppe zugeordnet und
@@ -73,10 +74,20 @@ Veröffentlichung als Unraid Community Applications Docker-App: siehe
   getrennt angezeigt und ausgewertet (Dashboard, Messwerte, Diagramme, Statistik).
   Wärmemengenzähler erfassen analog kWh und m³ gemeinsam (beide Pflicht statt
   nur die Einspeisung optional) und werden ebenso getrennt ausgewertet.
+- **Designs** (Auswahl oben in der Kopfzeile, gespeichert nur im Browser): Dunkel (Standard),
+  Hell, Grau, Hoher Kontrast (grosse Schrift, kraeftige Raender), Natur, Neon und
+  Automatisch (folgt dem System). Farben sind als Tokens in `public/css/style.css`
+  definiert, die Auswahl steuert `public/js/thema.js`. Animationen (Linienzeichnen,
+  Zaehlen, Einblenden) entfallen bei „Bewegung reduzieren“ im Betriebssystem.
 - Eigener Statistik-Bereich (Administration -> Statistik) mit Jahresverbrauch je
   Zaehlerart aus bereits gespeicherten Messwerten (keine Prognose).
-- Diagramme je Zaehlerart/Zeitraum mit Vorjahresvergleich, Kennzeichnung von
-  Schaetzwerten/Luecken/Zaehlerwechseln, sowie eine unverbindliche statistische
+- Diagramme: **jeder einzelne Zaehler** (auch ausgebaute) ist waehlbar, Mehrfachauswahl
+  moeglich (Zaehlerarten lassen sich per Knopf komplett an-/abwaehlen); Zaehler mit
+  unterschiedlicher Einheit (m³/kWh) bekommen je eine eigene Achse. Die **Prognose der
+  naechsten 6 Monate** wird automatisch als gestrichelte Linie je Zaehler (bzw. Teilwert)
+  eingezeichnet (Zeitraum ab letztem Messwert, woechentliche Stuetzpunkte, Heizung/Gas
+  saisonal; ausgebaute Zaehler ohne Prognose). Dazu Vorjahresvergleich, Kennzeichnung von
+  Schaetzwerten/Luecken/Zaehlerwechseln sowie eine unverbindliche statistische
   Prognose ohne KI-Pflicht (bei Heizung/Gas saisonal, sonst Durchschnittsverbrauch
   der Historie) und ein optional anzeigbarer, taeglich neu berechneter
   voraussichtlicher aktueller Zaehlerstand auf dem Dashboard - beides nur Anzeige,
@@ -171,7 +182,7 @@ Veröffentlichung als Unraid Community Applications Docker-App: siehe
 
 | Ansicht | Beschreibung |
 |---|---|
-| ![Dashboard](docs/screenshots/01-dashboard.png) | Aktuelle Zählerstände, Verbrauch seit der letzten Ablesung und Schätzung für heute. |
+| ![Dashboard](docs/screenshots/01-dashboard.png) | Aktuelle Zählerstände und Verbrauch seit der letzten Ablesung. |
 | ![Messwerte erfassen](docs/screenshots/02-messwerte-erfassen.png) | Manuelle Erfassung eines Messwerts. |
 | ![Diagramme](docs/screenshots/03-diagramme.png) | Verlauf je Zählerart mit Vorjahresvergleich. |
 | ![Zählerverwaltung](docs/screenshots/04-zaehlerverwaltung.png) | Zähler mit Gruppe, Nummer und Eichfrist verwalten (Admin). |
@@ -190,7 +201,7 @@ Die Screenshots zeigen eine eigens angelegte Demo-Instanz mit erfundenen Beispie
 
 ## Fehlersuche
 
-- Kein Zugang: `docker compose logs zaehlerstandsermittlung-1_app` zeigt beim ersten Start das einmalig erzeugte Admin-Passwort.
+- Kein Zugang: `docker compose logs zaehlwerk` zeigt beim ersten Start das einmalig erzeugte Admin-Passwort.
 - Benutzer kann nichts erfassen: unter Administration → Benutzer die Gruppenrechte vergeben.
 - Port belegt: Port 3008 in `docker-compose.yml` und `.env` anpassen.
 - Daten gesichert? Siehe „Backup / Restore“ weiter unten bzw. Admin → Vollbackup.
@@ -213,13 +224,13 @@ als `"3008:3008"` veroeffentlicht).
    - `sqlite` (Standard): keine externe Datenbank noetig, Datei liegt persistent
      unter `data/db.sqlite` im Docker-Volume.
    - `mariadb`: externe MariaDB unter `DB_HOST`/`DB_PORT` (Vorlage: `<db-host>:3306`),
-     Datenbankname `zaehlerstandsermittlung-1_db`. **`DB_PASSWORD` muss von einem
+     Datenbankname `zaehlwerk`. **`DB_PASSWORD` muss von einem
      Menschen in die `.env` eingetragen werden** (bleibt in der Vorlage leer).
 2. **Admin-Erstkonto:** Beim allerersten Start ohne vorhandene Benutzer wird ein
    Admin-Konto angelegt (`ADMIN_INITIAL_EMAIL`, Standard `admin@local`). Ist
    `ADMIN_INITIAL_PASSWORD` in der `.env` leer, erzeugt die App ein zufaelliges
    Passwort und gibt es **einmalig** in den Container-Logs aus
-   (`docker compose logs zaehlerstandsermittlung-1_app`). Danach sofort in der
+   (`docker compose logs zaehlwerk`). Danach sofort in der
    Benutzerverwaltung aendern.
 3. **SESSION_SECRET / ENCRYPTION_KEY:** werden automatisch erzeugt und persistent
    unter `data/secrets.json` abgelegt, sofern nicht per `.env` gesetzt. Kein
@@ -515,7 +526,7 @@ SMTP-/KI-Einstellungen wieder entschluesselt werden koennen.
   `data/vorlagen/`). Restore: Container stoppen, `data/` zuruckspielen, Container
   starten.
 - **MariaDB:** regulaeres MariaDB-Backup (z. B. `mysqldump`) der Datenbank
-  `zaehlerstandsermittlung-1_db`, zusaetzlich weiterhin `data/uploads/` (Fotos)
+  `zaehlwerk`, zusaetzlich weiterhin `data/uploads/` (Fotos)
   und `data/secrets.json` sichern.
 - Admin -> Vollbackup (siehe oben) deckt denselben Inhalt anwendungsnah als
   einzelne ZIP-Datei inkl. gefuehrter Wiederherstellung ab; der fachliche
@@ -587,10 +598,20 @@ zu beauftragende Erweiterung siehe `docs/TIBBER.md`.
 
 ## Lizenz
 
-Noch nicht festgelegt.
+MIT-Lizenz, siehe die Datei `LICENSE` im Projekt.
 
 ---
 
 ## English summary
 
 Zählwerk records and analyses the meter readings of a house with a rented flat (water, heating, gas, electricity): dashboard, charts with year comparison, statistics, import/export, per-group user rights. SQLite by default, runs with `docker compose up -d` (port 3008).
+
+## Betrieb als Container
+
+Image: `ghcr.io/homelab-solutions/zaehlwerk` (linux/amd64). Unraid-Vorlage: `templates/zaehlwerk.xml`.
+Weboberfläche auf Port 3008, Daten unter `/app/data` (PUID/PGID, Standard 99:100).
+
+Erster Administrator: `ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD`; ohne Passwort steht ein zufälliges beim ersten Start im Container-Log.
+
+Update: neues Image ziehen und den Container neu erstellen. Sicherung: den Datenordner kopieren.
+Zurück auf eine frühere Version: den entsprechenden Versions-Tag verwenden.

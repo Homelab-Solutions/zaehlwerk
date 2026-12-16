@@ -1,6 +1,7 @@
 {
-  "name": "zaehlerstandsermittlung-1",
+  "name": "zaehlwerk",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "description": "Erfassung und Auswertung von Zaehlerstaenden (Haus mit Mietwohnung)",
   "type": "commonjs",

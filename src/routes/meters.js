@@ -103,7 +103,18 @@ router.post('/zaehler/:id', async (req, res) => {
   try {
     const daten = await feldWerte(req.body);
     daten.updated_at = knex.fn.now();
-    await knex('meters').where({ id: req.params.id }).update(daten);
+    await knex.transaction(async (trx) => {
+      const alt = await trx('meters').where({ id: req.params.id }).first();
+      await trx('meters').where({ id: req.params.id }).update(daten);
+      // Einheit korrigiert: mit der alten Einheit erfasste Messwerte dieses
+      // Zaehlers mitziehen (Zahlen bleiben unveraendert). Der m³-Teilwert von
+      // Waermemengenzaehlern behaelt seine Einheit.
+      if (alt && alt.unit !== daten.unit) {
+        await trx('readings').where({ meter_id: alt.id, unit: alt.unit })
+          .andWhere((q) => q.whereNull('waerme_teil').orWhereNot('waerme_teil', 'm3'))
+          .update({ unit: daten.unit });
+      }
+    });
     await audit.log(req.user.id, 'zaehler_bearbeitet', { meter_id: req.params.id });
     res.redirect('/zaehler?gespeichert=1');
   } catch (err) {
@@ -136,7 +147,7 @@ router.post('/zaehler/:id/wechsel', async (req, res) => {
         await trx('readings').insert({
           meter_id: alt.id,
           meter_type_id: alt.meter_type_id,
-          reading_at: new Date(`${ausbauDatum}T${uhrzeit}:00`).toISOString(),
+          reading_at: knex.zeit(new Date(`${ausbauDatum}T${uhrzeit}:00`)),
           value: Number(String(req.body.abschluss_wert).replace(',', '.')),
           unit: alt.unit,
           status: 'abgelesen',
@@ -171,7 +182,7 @@ router.post('/zaehler/:id/wechsel', async (req, res) => {
         await trx('readings').insert({
           meter_id: neuId,
           meter_type_id: alt.meter_type_id,
-          reading_at: new Date(`${ausbauDatum}T${uhrzeit}:00`).toISOString(),
+          reading_at: knex.zeit(new Date(`${ausbauDatum}T${uhrzeit}:00`)),
           value: Number(String(req.body.einbau_wert).replace(',', '.')),
           unit: alt.unit,
           status: 'abgelesen',
@@ -250,7 +261,7 @@ async function feldWerte(body) {
     einbau_datum: body.einbau_datum || null,
     ausbau_datum: body.ausbau_datum || null,
     bemerkung: body.bemerkung || null,
-    active: body.active === 'on' || body.active === 'true' || body.active === undefined,
+    active: body.active === 'on' || body.active === 'true',
     betreiber_typ: betreiberTyp,
     eichfrist_benachrichtigen: body.eichfrist_benachrichtigen === 'on' || body.eichfrist_benachrichtigen === 'true',
   };

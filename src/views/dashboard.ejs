@@ -1,81 +1,82 @@
 <%- include('partials/header', { titel }) %>
-<h1>Dashboard</h1>
+<h1>Zählerstände</h1>
 
+<% const istAdmin = typeof user !== 'undefined' && user && user.role === 'admin'; %>
 <% if (eichfristenListe.length > 0) { %>
-<div class="karte meldung-warnung-box">
-  <h2>Eichfristen</h2>
+<ul class="eich-liste" aria-label="Eichfristen">
+  <% eichfristenListe.forEach(e => { %>
+    <li class="eich-hinweis <%= e.abgelaufen ? 'eich-abgelaufen' : '' %>">
+      <span><strong><%= e.anzeigeName %></strong> (<%= e.meter.number %>): Eichfrist <%= e.datum %> <%= e.abgelaufen ? 'abgelaufen' : 'läuft bald ab' %></span>
+      <% if (istAdmin) { %>
+      <form method="post" action="/eichfristen/<%= e.meter.id %>/ausblenden" class="inline">
+        <button type="submit" class="eich-schliessen" title="Für diese Frist nicht mehr melden" aria-label="Hinweis zu <%= e.anzeigeName %> ausblenden">×</button>
+      </form>
+      <% } %>
+    </li>
+  <% }) %>
+</ul>
+<% } %>
+
+<% gruppen.forEach(g => { %>
+<section class="karte stand-gruppe">
+  <h2><%= g.name %></h2>
+  <ul class="stand-liste">
+    <% g.zeilen.forEach(s => {
+      const teil = s.richtung ? (s.richtung === 'verbrauch' ? 'Verbrauch' : 'Einspeisung') : (s.teil ? (s.teil === 'kwh' ? 'kWh' : 'm³') : '');
+      const titelZeile = s.bezeichnung + (teil ? ' (' + teil + ')' : '');
+    %>
+    <li>
+      <button type="button" class="stand-zeile" style="--karten-farbe: var(--chart-<%= (s.meter.meter_type_id % 6) + 1 %>)"
+        data-meter="<%= s.meter.id %>" data-richtung="<%= s.richtung || '' %>" data-teil="<%= s.teil || '' %>"
+        data-titel="<%= (s.meter.group_name ? s.meter.group_name + ' – ' : '') + titelZeile %>" aria-haspopup="dialog">
+        <span class="stand-name"><%= titelZeile %><small>Nr. <%= s.meter.number %></small></span>
+        <% if (s.aktuell) { %>
+          <span class="stand-wert"><%= formatWert(s.aktuell.value, s.aktuell.status) %> <small><%= s.aktuell.unit %></small></span>
+          <span class="stand-info">
+            <%= new Date(s.aktuell.reading_at).toLocaleDateString('de-DE') %><% if (s.aktuell.status === 'geschaetzt') { %> <span class="chip chip-warnung">geschätzt</span><% } %>
+            <% if (s.verbrauch && !s.verbrauch.anomalie && s.verbrauch.value !== null) { %>
+              <small>+<%= formatZahl(s.verbrauch.value) %> <%= s.aktuell.unit %></small>
+            <% } else if (s.verbrauch && s.verbrauch.anomalie) { %>
+              <small class="text-fehler" title="<%= s.verbrauch.hinweis %>">Verbrauch nicht ermittelbar</small>
+            <% } %>
+          </span>
+        <% } else { %>
+          <span class="stand-wert text-schwach">–</span>
+          <span class="stand-info">keine Messung</span>
+        <% } %>
+      </button>
+    </li>
+    <% }) %>
+  </ul>
+</section>
+<% }) %>
+<% if (gruppen.length === 0) { %><p class="text-schwach">Noch keine aktiven Zähler.</p><% } %>
+<p class="text-schwach">Zeile anklicken zeigt Verlauf und Prognose. <a href="/diagramme">Mehrere Zähler vergleichen</a></p>
+
+<% if (istAdmin && eichfristenAusgeblendet.length > 0) { %>
+<details class="eich-ausgeblendet">
+  <summary>Ausgeblendete Eichfrist-Hinweise (<%= eichfristenAusgeblendet.length %>)</summary>
   <ul>
-    <% eichfristenListe.forEach(e => { %>
-      <li class="<%= e.abgelaufen ? 'text-fehler' : 'text-warnung' %>">
-        <%= e.anzeigeName %> (Zähler <%= e.meter.number %>): Eichfrist <%= e.meter.eich_frist %>
-        <%= e.abgelaufen ? '- ABGELAUFEN' : '- fällig in den nächsten 90 Tagen' %>
+    <% eichfristenAusgeblendet.forEach(e => { %>
+      <li><%= e.anzeigeName %> (<%= e.meter.number %>): <%= e.datum %>
+        <form method="post" action="/eichfristen/<%= e.meter.id %>/einblenden" class="inline"><button type="submit" class="link-knopf">wieder anzeigen</button></form>
       </li>
     <% }) %>
   </ul>
-</div>
+</details>
 <% } %>
 
-<div class="karte">
-  <div class="dashboard-kopfzeile">
-    <h2>Aktuelle Zählerstände</h2>
-    <form method="get" action="/" class="filter-formular">
-      <label class="inline">Zähler
-        <select name="meter_id" onchange="this.form.submit()">
-          <option value="">Alle Zähler</option>
-          <% alleAktivenZaehler.forEach(m => { %>
-            <option value="<%= m.id %>" <%= gefilterterMeterId === m.id ? 'selected' : '' %>><%= m.anzeigeName %> - Zählernummer <%= m.number %></option>
-          <% }) %>
-        </select>
-      </label>
-    </form>
+<dialog id="verlauf-dialog" class="verlauf-dialog" aria-labelledby="verlauf-titel">
+  <div class="verlauf-kopf">
+    <h2 id="verlauf-titel"></h2>
+    <button type="button" id="verlauf-zu" class="eich-schliessen" aria-label="Schließen">×</button>
   </div>
-  <div class="tabelle-wrap">
-  <table class="tabelle">
-    <thead>
-      <tr><th>Gruppe – Bezeichnung</th><th>Zählernummer</th><th>Letzter Stand</th><th>Datum</th><th>Verbrauch seit vorheriger Ablesung</th><th>Schätzung für heute</th></tr>
-    </thead>
-    <tbody>
-      <% stand.forEach(s => { %>
-        <tr>
-          <td data-label="Gruppe – Bezeichnung"><%= s.anzeigeName %><%= s.richtung ? (s.richtung === 'verbrauch' ? ' (Verbrauch)' : ' (Einspeisung)') : '' %><%= s.teil ? (s.teil === 'kwh' ? ' (kWh)' : ' (m³)') : '' %></td>
-          <td data-label="Zählernummer"><%= s.meter.number %></td>
-          <td data-label="Letzter Stand">
-            <% if (s.aktuell) { %>
-              <%= formatWert(s.aktuell.value, s.aktuell.status) %> <%= s.aktuell.unit %>
-              <% if (s.aktuell.status === 'geschaetzt') { %><span class="chip chip-warnung">geschätzt</span><% } %>
-            <% } else { %>
-              <span class="text-schwach">keine Messung</span>
-            <% } %>
-          </td>
-          <td data-label="Datum"><%= s.aktuell ? new Date(s.aktuell.reading_at).toLocaleDateString('de-DE') : '-' %></td>
-          <td data-label="Verbrauch seit vorheriger Ablesung">
-            <% if (s.verbrauch && !s.verbrauch.anomalie && s.verbrauch.value !== null) { %>
-              <%= s.verbrauch.value.toFixed(3) %> <%= s.aktuell.unit %>
-            <% } else if (s.verbrauch && s.verbrauch.anomalie) { %>
-              <span class="text-fehler" title="<%= s.verbrauch.hinweis %>">nicht ermittelbar</span>
-            <% } else { %>
-              <span class="text-schwach">-</span>
-            <% } %>
-          </td>
-          <td data-label="Schätzung für heute" class="spalte-prognose">
-            <% if (s.prognoseAktuell && s.prognoseAktuell.moeglich && s.prognoseAktuell.tageSeit > 0) { %>
-              <div class="schaetzung-box">
-                <span class="chip chip-schaetzung">Schätzung – kein Ist-Wert</span>
-                <div><%= s.prognoseAktuell.wert.toFixed(2) %> <%= s.aktuell.unit %><% if (s.prognoseAktuell.grob) { %> <span class="chip chip-warnung">grob</span><% } %></div>
-                <span class="text-schwach"><%= s.prognoseAktuell.tageSeit %> Tag(e) seit letzter Ablesung hochgerechnet, nicht gespeichert</span>
-              </div>
-            <% } else { %>
-              <span class="text-schwach">-</span>
-            <% } %>
-          </td>
-        </tr>
-      <% }) %>
-      <% if (stand.length === 0) { %>
-        <tr><td colspan="6" class="text-schwach">Kein Zähler für diese Auswahl.</td></tr>
-      <% } %>
-    </tbody>
-  </table>
-  </div>
-</div>
+  <p id="verlauf-status" class="text-schwach" role="status"></p>
+  <div class="verlauf-chart"><canvas id="verlauf-canvas" role="img" aria-label="Verlauf und Prognose des Zählerstands"></canvas></div>
+  <dl id="verlauf-werte" class="verlauf-werte"></dl>
+  <p><a id="verlauf-mehr" href="/diagramme">Details in den Diagrammen</a></p>
+</dialog>
 
+<script src="/vendor/chartjs/chart.umd.js"></script>
+<script src="/static/js/dashboard.js"></script>
 <%- include('partials/footer') %>

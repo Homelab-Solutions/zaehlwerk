@@ -856,7 +856,7 @@ router.post('/korrekturen/:id/entscheiden', async (req, res) => {
     await knex.transaction(async (trx) => {
       await trx('readings').where({ id: reading.id }).update({
         value: korrektur.vorgeschlagener_wert,
-        reading_at: korrektur.vorgeschlagenes_datum || reading.reading_at,
+        reading_at: knex.zeit(korrektur.vorgeschlagenes_datum || reading.reading_at),
       });
       await trx('reading_corrections').where({ id }).update({
         status: 'genehmigt',
@@ -1167,7 +1167,7 @@ router.post('/messwerte/:id/bearbeiten', async (req, res) => {
       value: wertErgebnis.value,
       unit: waermeTeil === 'm3' ? 'm³' : neuerMeter.unit,
       status,
-      reading_at: neuesReadingAt,
+      reading_at: knex.zeit(neuesReadingAt),
       strom_richtung: stromRichtung,
       waerme_teil: waermeTeil,
       bemerkung,
@@ -1238,6 +1238,8 @@ const AUDIT_LABELS = {
   smtp_einstellungen_geaendert: 'SMTP-Einstellungen geändert',
   rechtliches_geaendert: 'Rechtliche Inhalte geändert',
   eichfrist_benachrichtigung: 'Eichfrist-Benachrichtigung versendet',
+  eichfrist_ausgeblendet: 'Eichfrist-Hinweis ausgeblendet',
+  eichfrist_eingeblendet: 'Eichfrist-Hinweis wieder eingeblendet',
   export_json: 'Export (JSON)',
   export_csv: 'Export (CSV)',
   export_xlsx: 'Export (Excel)',
@@ -1305,7 +1307,7 @@ router.get('/reset/download/:token', (req, res) => {
   const eintrag = ausstehendeResets.get(req.params.token);
   if (!eintrag) return res.status(404).render('fehler', { titel: 'Abgelaufen', nachricht: 'Dieser Export ist nicht mehr verfügbar - bitte neu erzeugen.' });
   eintrag.heruntergeladen = true;
-  res.download(eintrag.pfad, 'zaehlerstandsermittlung-export-vor-reset.json');
+  res.download(eintrag.pfad, 'zaehlwerk-export-vor-reset.json');
 });
 
 router.post('/reset/bestaetigen', async (req, res) => {

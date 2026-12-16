@@ -9,9 +9,7 @@ noch zu tun ist. Es wurde nichts hochgeladen, gebaut oder veröffentlicht.
 Die App zeigt sich seit diesem Auftrag unter dem vorläufigen, konfigurierbaren
 Anzeigenamen **„Zählwerk“** (Umgebungsvariable `PRODUCT_NAME`, Standard
 „Zählwerk“ - siehe `src/config.js`). Das ist reine Anzeige (Titel, Kopfzeile,
-E-Mail-Betreffs); der technische AppFactory-Projekt-Slug
-(`zaehlerstandsermittlung-1`: Ordner, Compose-Service, Datenbankname) bleibt
-davon **unberührt** und wird nicht umbenannt. Es wurde keine Marken- oder
+E-Mail-Betreffs). Ordner, Repository und Image heißen seit dem 16.12.2026 `zaehlwerk`. Es wurde keine Marken- oder
 Namensverfügbarkeit geprüft.
 
 ## Aktueller Testbetrieb vs. für CA benötigtes Image

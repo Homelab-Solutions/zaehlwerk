@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><%= titel %> - <%= typeof productName !== 'undefined' ? productName : 'Zählwerk' %></title>
+<script src="/static/js/thema.js"></script>
 <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -12,7 +13,12 @@
 %>
 <header class="kopf">
   <div class="kopf-zeile">
-    <div class="kopf-titel"><a href="/">💧 <%= typeof productName !== 'undefined' ? productName : 'Zählwerk' %></a></div>
+    <div class="kopf-titel"><a href="/"><span class="kopf-tropfen" aria-hidden="true">💧</span> <%= typeof productName !== 'undefined' ? productName : 'Zählwerk' %></a></div>
+    <div class="kopf-benutzer kopf-benutzer-desktop">
+      <label class="design-wahl">Design <select class="design-select" aria-label="Design wählen"></select></label>
+      <span><%= user.email %> (<%= user.role %>)</span>
+      <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
+    </div>
     <button type="button" id="nav-umschalter" class="nav-umschalter" aria-expanded="false" aria-controls="hauptnav">
       <span class="nav-umschalter-strich"></span>
       <span class="nav-umschalter-strich"></span>
@@ -28,7 +34,8 @@
     <a href="/zaehler" class="<%= pfadAktuell.startsWith('/zaehler') ? 'aktiv' : '' %>">Zählerverwaltung</a>
     <a href="/admin" class="<%= pfadAktuell.startsWith('/admin') ? 'aktiv' : '' %>">Administration</a>
     <% } %>
-    <div class="kopf-benutzer">
+    <div class="kopf-benutzer kopf-benutzer-mobil">
+      <label class="design-wahl">Design <select class="design-select" aria-label="Design wählen"></select></label>
       <span><%= user.email %> (<%= user.role %>)</span>
       <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
     </div>
@@ -36,4 +43,5 @@
 </header>
 <script src="/static/js/nav.js"></script>
 <% } %>
+<script>if (window.ZaehlwerkThema) document.querySelectorAll(".design-select").forEach(function (sel) { window.ZaehlwerkThema.binde(sel); });</script>
 <main class="inhalt<%= typeof breit !== 'undefined' && breit ? ' inhalt-breit' : '' %>">

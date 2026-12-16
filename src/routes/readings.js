@@ -156,7 +156,7 @@ router.post('/messwerte', requireAuth, async (req, res) => {
     const [id] = await knex('readings').insert({
       meter_id: meter.id,
       meter_type_id: meter.meter_type_id,
-      reading_at: readingAt.toISOString(),
+      reading_at: knex.zeit(readingAt),
       value: wert,
       unit: meter.unit,
       status,
@@ -170,7 +170,7 @@ router.post('/messwerte', requireAuth, async (req, res) => {
       await knex('readings').insert({
         meter_id: meter.id,
         meter_type_id: meter.meter_type_id,
-        reading_at: readingAt.toISOString(),
+        reading_at: knex.zeit(readingAt),
         value: einspeisungWert,
         unit: meter.unit,
         status,
@@ -184,7 +184,7 @@ router.post('/messwerte', requireAuth, async (req, res) => {
       await knex('readings').insert({
         meter_id: meter.id,
         meter_type_id: meter.meter_type_id,
-        reading_at: readingAt.toISOString(),
+        reading_at: knex.zeit(readingAt),
         value: waermeM3Wert,
         unit: 'm³',
         status,
@@ -302,7 +302,7 @@ router.post('/messwerte/:id/bearbeiten', requireAuth, async (req, res) => {
 
     if (istAdmin) {
       const update = { value: wertErgebnis.value };
-      if (neuesReadingAt) update.reading_at = neuesReadingAt;
+      if (neuesReadingAt) update.reading_at = knex.zeit(neuesReadingAt);
       if (bemerkung) update.bemerkung = bemerkung;
       await knex('readings').where({ id: reading.id }).update(update);
       await audit.log(req.user.id, 'messwert_bearbeitet', {
@@ -320,7 +320,7 @@ router.post('/messwerte/:id/bearbeiten', requireAuth, async (req, res) => {
     const [korrekturId] = await knex('reading_corrections').insert({
       reading_id: reading.id,
       vorgeschlagener_wert: wertErgebnis.value,
-      vorgeschlagenes_datum: neuesReadingAt,
+      vorgeschlagenes_datum: knex.zeit(neuesReadingAt),
       bemerkung,
       status: 'offen',
       erstellt_von: req.user.id,
