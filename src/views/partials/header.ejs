@@ -17,7 +17,7 @@
     <div class="kopf-benutzer kopf-benutzer-desktop">
       <label class="design-wahl">Design <select class="design-select" aria-label="Design wählen"></select></label>
       <span><%= user.email %> (<%= user.role %>)</span>
-      <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
+      <a href="/konto/2fa">2FA</a> <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
     </div>
     <button type="button" id="nav-umschalter" class="nav-umschalter" aria-expanded="false" aria-controls="hauptnav">
       <span class="nav-umschalter-strich"></span>
@@ -37,7 +37,7 @@
     <div class="kopf-benutzer kopf-benutzer-mobil">
       <label class="design-wahl">Design <select class="design-select" aria-label="Design wählen"></select></label>
       <span><%= user.email %> (<%= user.role %>)</span>
-      <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
+      <a href="/konto/2fa">2FA</a> <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
     </div>
   </nav>
 </header>

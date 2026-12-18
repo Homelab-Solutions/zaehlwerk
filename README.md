@@ -619,3 +619,7 @@ Zurück auf eine frühere Version: den entsprechenden Versions-Tag verwenden.
 ## Support
 
 E-Mail: info@mildenberger.ms
+
+## Zwei-Faktor-Anmeldung (2FA)
+
+Jedes Konto kann 2FA mit einer Authenticator-App (TOTP, z. B. Aegis, Google oder Microsoft Authenticator) einschalten: in den Einstellungen bzw. im Konto „2FA einrichten“, QR-Code scannen, Code bestätigen. Dabei werden einmalig acht Wiederherstellungscodes angezeigt (jeder gilt einmal, bitte notieren). Verliert jemand Telefon und Wiederherstellungscodes, setzt der Administrator 2FA unter „Benutzer“ zurück.

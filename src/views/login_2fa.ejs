@@ -1,0 +1,13 @@
+<%- include('partials/header', { titel }) %>
+<div class="karte karte-schmal">
+  <h1>Zweiter Faktor</h1>
+  <% if (fehler) { %><p class="meldung meldung-fehler"><%= fehler %></p><% } %>
+  <form method="post" action="/login/2fa" class="formular">
+    <label>Code aus der Authenticator-App (oder Wiederherstellungscode)
+      <input name="code" required autofocus autocomplete="one-time-code" inputmode="numeric">
+    </label>
+    <button type="submit">Anmelden</button>
+  </form>
+  <p><a href="/login">Abbrechen</a></p>
+</div>
+<%- include('partials/footer') %>

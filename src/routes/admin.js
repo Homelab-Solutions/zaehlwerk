@@ -61,7 +61,7 @@ async function ladeBenutzerMitGruppenrechten() {
 router.get('/benutzer', async (req, res) => {
   const benutzer = await ladeBenutzerMitGruppenrechten();
   const gruppen = await knex('meter_groups').where({ active: true }).orderBy('sort_order');
-  res.render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: null, erfolg: null });
+  res.render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: null, erfolg: null, erzwungen: await require('../lib/zweiFaktor').istErzwungen() });
 });
 
 router.post('/benutzer', async (req, res) => {
@@ -89,6 +89,18 @@ router.post('/benutzer/:id/aktiv', async (req, res) => {
   }
   await knex('users').where({ id: req.params.id }).update({ active: aktiv, updated_at: knex.fn.now() });
   await audit.log(req.user.id, aktiv ? 'benutzer_aktiviert' : 'benutzer_deaktiviert', { user_id: req.params.id });
+  res.redirect('/admin/benutzer');
+});
+
+router.post('/benutzer/:id/2fa-zuruecksetzen', async (req, res) => {
+  await require('../lib/zweiFaktor').deaktiviere(req.params.id);
+  await audit.log(req.user.id, 'benutzer_2fa_zurueckgesetzt', { user_id: req.params.id });
+  res.redirect('/admin/benutzer');
+});
+
+router.post('/2fa-erzwingen', async (req, res) => {
+  await require('../lib/zweiFaktor').setzeErzwungen(req.body.erzwingen === '1');
+  await audit.log(req.user.id, req.body.erzwingen === '1' ? '2fa_erzwungen' : '2fa_nicht_erzwungen', null);
   res.redirect('/admin/benutzer');
 });
 

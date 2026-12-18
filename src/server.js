@@ -94,7 +94,14 @@ async function main() {
   const loginLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
   app.use('/login', loginLimiter);
 
+  // Verlangt der Administrator 2FA, bleibt bis zur Einrichtung nur die Einrichtungsseite erreichbar
+  app.use(async (req, res, next) => {
+    if (!req.user || req.user.totp_enabled || req.path.startsWith('/static') || req.path.startsWith('/konto/2fa') || req.path === '/logout') return next();
+    if (await require('./lib/zweiFaktor').istErzwungen()) return res.redirect('/konto/2fa');
+    next();
+  });
   app.use('/', require('./routes/auth'));
+  app.use('/', require('./routes/konto'));
   app.use('/', require('./routes/dashboard'));
   app.use('/', require('./routes/readings'));
   app.use('/', require('./routes/fotos'));
