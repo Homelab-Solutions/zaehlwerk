@@ -184,10 +184,11 @@ Veröffentlichung als Unraid Community Applications Docker-App: siehe
 |---|---|
 | ![Dashboard](docs/screenshots/01-dashboard.png) | Aktuelle Zählerstände und Verbrauch seit der letzten Ablesung. |
 | ![Messwerte erfassen](docs/screenshots/02-messwerte-erfassen.png) | Manuelle Erfassung eines Messwerts. |
-| ![Diagramme](docs/screenshots/03-diagramme.png) | Verlauf je Zählerart mit Vorjahresvergleich. |
+| ![Diagramme](docs/screenshots/03-diagramme.png) | Verlauf je einzelnem Zähler (Mehrfachauswahl) mit 6-Monats-Prognose, Vorjahresvergleich. |
 | ![Zählerverwaltung](docs/screenshots/04-zaehlerverwaltung.png) | Zähler mit Gruppe, Nummer und Eichfrist verwalten (Admin). |
 | ![Messwerte-Tabelle](docs/screenshots/05-admin-messwerte.png) | Admin-Messwerttabelle zum Prüfen und Bearbeiten. |
 | ![Statistik](docs/screenshots/06-statistik.png) | Jahresverbrauch je Zählerart. |
+| ![Dashboard auf dem Telefon](docs/screenshots/07-dashboard-telefon.png) | Dieselbe Übersicht auf dem Telefon. |
 
 Die Screenshots zeigen eine eigens angelegte Demo-Instanz mit erfundenen Beispieldaten.
 
