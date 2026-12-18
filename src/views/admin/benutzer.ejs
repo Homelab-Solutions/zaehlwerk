@@ -17,6 +17,15 @@
 </div>
 
 <div class="karte">
+  <h2>Selbstregistrierung</h2>
+  <form method="post" action="/admin/registrierung" class="formular">
+    <label class="inline"><input type="checkbox" name="registrierung" value="1" <%= typeof registrierung !== 'undefined' && registrierung ? 'checked' : '' %>> Beantragen von Konten auf der Anmeldeseite erlauben</label>
+    <button type="submit">Speichern</button>
+  </form>
+  <p class="text-schwach">Anträge erscheinen unten als „wartet auf Freigabe“; mit „Aktivieren“ gibst du sie frei. Konten legst du weiterhin jederzeit selbst an.</p>
+</div>
+
+<div class="karte">
   <h2>Zwei-Faktor-Anmeldung</h2>
   <form method="post" action="/admin/2fa-erzwingen" class="formular">
     <label class="inline"><input type="checkbox" name="erzwingen" value="1" <%= typeof erzwungen !== 'undefined' && erzwungen ? 'checked' : '' %>> 2FA für alle Konten verlangen</label>
@@ -35,7 +44,7 @@
         <tr>
           <td data-label="E-Mail"><%= b.email %></td>
           <td data-label="Rolle"><%= b.role %></td>
-          <td data-label="Status"><%= b.active ? 'aktiv' : 'deaktiviert' %></td>
+          <td data-label="Status"><%= b.pending ? 'wartet auf Freigabe' : b.active ? 'aktiv' : 'deaktiviert' %></td>
           <td data-label="Gruppenrechte (Messwerterfassung)">
             <% if (b.role === 'admin') { %>
               <span class="text-schwach">Administrator - immer alle Gruppen</span>

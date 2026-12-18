@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const archiver = require('archiver');
+const { ZipArchive } = require('archiver'); // archiver 8 ist ein ES-Modul (require(esm): Node >= 22.12)
 const unzipper = require('unzipper');
 
 const knex = require('../db/knex');
@@ -75,7 +75,7 @@ async function erzeugeVollbackup() {
 
   await new Promise((resolve, reject) => {
     const output = fs.createWriteStream(pfad, { mode: 0o600 });
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     output.on('close', resolve);
     output.on('error', reject);
     archive.on('error', reject);

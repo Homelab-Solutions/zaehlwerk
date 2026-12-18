@@ -1,0 +1,15 @@
+{
+  "port": 3008,
+  "env": {},
+  "bereit": "/login",
+  "breite": 1280,
+  "hoehe": 800,
+  "schritte": [
+    { "gehe": "/login" },
+    { "warte": 1200 },
+    { "bild": "00-anmeldung" },
+    { "groesse": [390, 800] },
+    { "warte": 800 },
+    { "bild": "00-anmeldung-telefon" }
+  ]
+}

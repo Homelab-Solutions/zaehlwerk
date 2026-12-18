@@ -4,11 +4,50 @@ const { verifyPassword } = require('../lib/auth');
 const audit = require('../lib/audit');
 const zf = require('../lib/zweiFaktor');
 
-const router = express.Router();
+const settings = require('../lib/settings');
+const { hashPassword } = require('../lib/auth');
 
-router.get('/login', (req, res) => {
+const router = express.Router();
+const PENDING_TAGE = 14;
+const MAX_PENDING = 50;
+const regVersuche = new Map();
+const registrierungAn = async () => (await settings.get('registrierung_aktiv')) === 'true';
+
+
+router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
-  res.render('login', { titel: 'Anmelden', fehler: null });
+  res.render('login', { titel: 'Anmelden', fehler: null, registrierung: await registrierungAn() });
+});
+
+router.get('/registrieren', async (req, res) => {
+  if (req.user || !(await registrierungAn())) return res.redirect('/login');
+  res.render('registrieren', { titel: 'Konto beantragen', fehler: null, erfolg: null, t: Date.now() });
+});
+
+// Antrag: Konto bleibt inaktiv ("pending"), bis der Administrator es freigibt. Antworten sind neutral.
+router.post('/registrieren', async (req, res) => {
+  const zeige = (status, fehler, erfolg) => res.status(status).render('registrieren', { titel: 'Konto beantragen', fehler, erfolg, t: Date.now() });
+  if (!(await registrierungAn())) return res.redirect('/login');
+  const jetzt = Date.now();
+  const liste = (regVersuche.get(req.ip) || []).filter((x) => jetzt - x < 3600e3);
+  if (liste.length >= 5) return zeige(429, 'Zu viele Anträge. Bitte später erneut versuchen.', null);
+  liste.push(jetzt); regVersuche.set(req.ip, liste); if (regVersuche.size > 5000) regVersuche.clear();
+  const OK = 'Antrag gesendet. Der Administrator muss dein Konto freigeben.';
+  if (req.body.website) return zeige(202, null, OK); // verstecktes Feld ausgefüllt: Bot, neutral antworten
+  const dauer = jetzt - Number(req.body.t);
+  if (!(dauer >= 3000 && dauer < 6 * 3600e3)) return zeige(400, 'Bitte das Formular in Ruhe ausfüllen und erneut senden.', null);
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const passwort = String(req.body.passwort || '');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 190) return zeige(400, 'Bitte eine gültige E-Mail-Adresse angeben.', null);
+  if (passwort.length < 8 || passwort.length > 200) return zeige(400, 'Das Passwort muss 8 bis 200 Zeichen lang sein.', null);
+  await knex('users').where({ pending: true }).where('created_at', '<', new Date(jetzt - PENDING_TAGE * 864e5)).del();
+  const [{ n }] = await knex('users').where({ pending: true }).count('id as n');
+  if (Number(n) >= MAX_PENDING) return zeige(503, 'Zurzeit sind keine neuen Anträge möglich. Bitte später erneut versuchen.', null);
+  if (!(await knex('users').whereRaw('lower(email) = ?', [email]).first())) {
+    await knex('users').insert({ email, password_hash: await hashPassword(passwort), role: 'user', active: false, pending: true });
+    await audit.log(null, 'registrierung_beantragt', { email });
+  }
+  zeige(202, null, OK); // gleiche Antwort, ob die Adresse schon existiert oder nicht
 });
 
 router.get('/passwort-vergessen', (req, res) => res.render('passwort_vergessen', { titel: 'Passwort vergessen' }));
@@ -19,9 +58,12 @@ router.post('/login', async (req, res) => {
   const user = await knex('users').whereRaw('lower(email) = ?', [email]).first();
 
   const ok = user && user.active && (await verifyPassword(passwort, user.password_hash));
+  if (user && user.pending && (await verifyPassword(passwort, user.password_hash))) {
+    return res.status(403).render('login', { titel: 'Anmelden', fehler: 'Dein Konto wartet noch auf die Freigabe durch den Administrator.', registrierung: await registrierungAn() });
+  }
   if (!ok) {
     await audit.log(user ? user.id : null, 'login_fehlgeschlagen', { email });
-    return res.status(401).render('login', { titel: 'Anmelden', fehler: 'E-Mail oder Passwort ist falsch, oder das Konto ist deaktiviert.' });
+    return res.status(401).render('login', { titel: 'Anmelden', fehler: 'E-Mail oder Passwort ist falsch, oder das Konto ist deaktiviert.', registrierung: await registrierungAn() });
   }
 
   const weiter = user.totp_enabled ? { pending2fa: { userId: user.id, bis: Date.now() + 5 * 60 * 1000, versuche: 0 } } : { userId: user.id };

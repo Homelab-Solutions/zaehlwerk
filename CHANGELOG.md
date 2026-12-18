@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1 - 2026-12-18
+
+- Sicherheit: `archiver` auf Version 8 und `minimatch` per `overrides` auf 11 aktualisiert (behebt die Funde bei `glob`), `better-sqlite3` auf 13 (nötig für Node 26). Basis-Image jetzt Node 26 (aktuelle LTS, Image baut `better-sqlite3` in einer Vorstufe); Vollbackup erzeugt und geprüft.
+
+## 1.3.0 - 2026-12-18
+
+- Selbstregistrierung: Der Administrator kann sie in der Verwaltung ein- und ausschalten (Standard: aus). Anträge sind erst nach Freigabe durch den Administrator nutzbar; Schutz durch Begrenzung je IP, verstecktes Feld und Mindestzeit; unbearbeitete Anträge verfallen nach 14 Tagen. Konten kann der Administrator weiterhin jederzeit selbst anlegen.
+- Sicherheit: Abhängigkeiten aktualisiert (nodemailer, unzipper, csv-parse, uuid); schwere Paketfunde behoben.
+
 ## 1.2.0 - 2026-12-18
 
 - Passwortfelder mit Auge-Symbol (anzeigen/verbergen).

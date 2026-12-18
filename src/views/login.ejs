@@ -11,6 +11,6 @@
     </label>
     <button type="submit">Anmelden</button>
   </form>
-  <p><a href="/passwort-vergessen">Passwort vergessen?</a></p>
+  <p><a href="/passwort-vergessen">Passwort vergessen?</a><% if (typeof registrierung !== 'undefined' && registrierung) { %> · <a href="/registrieren">Konto beantragen</a><% } %></p>
 </div>
 <%- include('partials/footer') %>

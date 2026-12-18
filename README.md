@@ -551,7 +551,7 @@ Testbetrieb. Fuer einen produktiven Betrieb hinter HTTPS:
 ## Sicherheit / Secrets
 
 - Login-Sitzungen sind auf maximal 30 Tage begrenzt und werden nicht verlaengert.
-- Keine offene Registrierung; Konten werden ausschliesslich vom Admin angelegt.
+- Selbstregistrierung ist standardmäßig aus; der Admin kann sie unter „Benutzerverwaltung“ einschalten, Anträge sind erst nach seiner Freigabe nutzbar. Konten legt er weiterhin jederzeit selbst an.
 - Passwort-Hashing mit bcrypt, serverseitige Rechtepruefung je Route
   (Admin/Benutzer), Rate-Limit auf `/login`.
 - SMTP-Passwort und KI-API-Key werden AES-256-GCM-verschluesselt in der Datenbank

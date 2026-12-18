@@ -61,7 +61,7 @@ async function ladeBenutzerMitGruppenrechten() {
 router.get('/benutzer', async (req, res) => {
   const benutzer = await ladeBenutzerMitGruppenrechten();
   const gruppen = await knex('meter_groups').where({ active: true }).orderBy('sort_order');
-  res.render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: null, erfolg: null, erzwungen: await require('../lib/zweiFaktor').istErzwungen() });
+  res.render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: null, erfolg: null, erzwungen: await require('../lib/zweiFaktor').istErzwungen(), registrierung: (await require('../lib/settings').get('registrierung_aktiv')) === 'true' });
 });
 
 router.post('/benutzer', async (req, res) => {
@@ -87,7 +87,7 @@ router.post('/benutzer/:id/aktiv', async (req, res) => {
   if (Number(req.params.id) === req.user.id && !aktiv) {
     return res.status(400).render('fehler', { titel: 'Nicht möglich', nachricht: 'Das eigene Konto kann nicht deaktiviert werden.' });
   }
-  await knex('users').where({ id: req.params.id }).update({ active: aktiv, updated_at: knex.fn.now() });
+  await knex('users').where({ id: req.params.id }).update({ active: aktiv, ...(aktiv ? { pending: false } : {}), updated_at: knex.fn.now() });
   await audit.log(req.user.id, aktiv ? 'benutzer_aktiviert' : 'benutzer_deaktiviert', { user_id: req.params.id });
   res.redirect('/admin/benutzer');
 });
@@ -95,6 +95,13 @@ router.post('/benutzer/:id/aktiv', async (req, res) => {
 router.post('/benutzer/:id/2fa-zuruecksetzen', async (req, res) => {
   await require('../lib/zweiFaktor').deaktiviere(req.params.id);
   await audit.log(req.user.id, 'benutzer_2fa_zurueckgesetzt', { user_id: req.params.id });
+  res.redirect('/admin/benutzer');
+});
+
+router.post('/registrierung', async (req, res) => {
+  const an = req.body.registrierung === '1';
+  await require('../lib/settings').set('registrierung_aktiv', an ? 'true' : 'false');
+  await audit.log(req.user.id, an ? 'registrierung_eingeschaltet' : 'registrierung_ausgeschaltet', null);
   res.redirect('/admin/benutzer');
 });
 

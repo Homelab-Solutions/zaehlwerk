@@ -1,0 +1,21 @@
+<%- include('partials/header', { titel }) %>
+<div class="karte karte-schmal">
+  <h1>Konto beantragen</h1>
+  <% if (fehler) { %><p class="meldung meldung-fehler"><%= fehler %></p><% } %>
+  <% if (erfolg) { %><p class="meldung meldung-erfolg"><%= erfolg %></p><% } else { %>
+  <p class="text-schwach">Der Administrator muss dein Konto freigeben, bevor du dich anmelden kannst. Es gibt keine E-Mail-Benachrichtigung.</p>
+  <form method="post" action="/registrieren" class="formular">
+    <label>E-Mail
+      <input type="email" name="email" required autofocus autocomplete="email">
+    </label>
+    <label>Passwort (mind. 8 Zeichen)
+      <input type="password" name="passwort" required minlength="8" autocomplete="new-password">
+    </label>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <input type="hidden" name="t" value="<%= t %>">
+    <button type="submit">Antrag senden</button>
+  </form>
+  <% } %>
+  <p><a href="/login">Zur Anmeldung</a></p>
+</div>
+<%- include('partials/footer') %>
