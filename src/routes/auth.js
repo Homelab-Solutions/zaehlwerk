@@ -11,6 +11,8 @@ router.get('/login', (req, res) => {
   res.render('login', { titel: 'Anmelden', fehler: null });
 });
 
+router.get('/passwort-vergessen', (req, res) => res.render('passwort_vergessen', { titel: 'Passwort vergessen' }));
+
 router.post('/login', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const passwort = String(req.body.passwort || '');
