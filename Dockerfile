@@ -32,5 +32,8 @@ EXPOSE 3008
 # bei Unraid als Appdata-Pfad einzubinden (siehe docs/UNRAID.md).
 VOLUME ["/app/data"]
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3008)+'/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "src/server.js"]

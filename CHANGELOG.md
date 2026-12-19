@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 - 2026-12-18
+
+- Sicherheit: Die Zählerliste auf der Messwert-Seite wird im `<script>` mit maskiertem `<` ausgegeben (verhindert, dass eine Zählernummer mit `</script>` Code in anderen Browsern ausführt).
+- Docker: `HEALTHCHECK` im Dockerfile und `healthcheck` in der Entwicklungs-Compose-Datei (Abfrage von `/login`).
+
 ## 1.3.1 - 2026-12-18
 
 - Sicherheit: `archiver` auf Version 8 und `minimatch` per `overrides` auf 11 aktualisiert (behebt die Funde bei `glob`), `better-sqlite3` auf 13 (nötig für Node 26). Basis-Image jetzt Node 26 (aktuelle LTS, Image baut `better-sqlite3` in einer Vorstufe); Vollbackup erzeugt und geprüft.

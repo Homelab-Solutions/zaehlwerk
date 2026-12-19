@@ -97,7 +97,7 @@
 
 <script>
   document.getElementById('datum').value = new Date().toISOString().slice(0,10);
-  window.__ZAEHLER_LISTE__ = <%- JSON.stringify(meters.map(m => ({ id: m.id, number: String(m.number), typeKey: m.type_key, typeUnit: m.type_unit, waermeKombi: Boolean(m.waerme_kombi) }))) %>;
+  window.__ZAEHLER_LISTE__ = <%- JSON.stringify(meters.map(m => ({ id: m.id, number: String(m.number), typeKey: m.type_key, typeUnit: m.type_unit, waermeKombi: Boolean(m.waerme_kombi) }))).replace(/</g, '\\u003c') %>;
 </script>
 <script src="/static/js/messwerte.js"></script>
 <%- include('partials/footer') %>
