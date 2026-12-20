@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const express = require('express');
 const helmet = require('helmet');
+const compression = require('compression');
 const session = require('express-session');
 const rateLimit = require('express-rate-limit');
 const KnexSessionStore = require('connect-session-knex')(session);
@@ -23,22 +24,20 @@ for (const dir of [config.DATA_DIR, config.UPLOADS_DIR, config.TMP_UPLOADS_DIR, 
 const secretValues = secrets.ensureSecrets();
 cryptoLib.init(secretValues.encryptionKey);
 
+// Erster Start ohne Konten: Erstzugang admin/admin mit Pflicht zum Passwortwechsel
+// (Standard). Mit ADMIN_INITIAL_PASSWORD wird stattdessen dieses Passwort gesetzt.
 async function bootstrapAdmin() {
   const anzahl = await knex('users').count('id as n').first();
   if (Number(anzahl.n) > 0) return;
 
-  const passwort = config.adminBootstrap.password || secrets.generateReadablePassword();
-  const hash = await hashPassword(passwort);
-  await knex('users').insert({ email: config.adminBootstrap.email, password_hash: hash, role: 'admin', active: true });
+  const eigenes = Boolean(config.adminBootstrap.password);
+  const email = eigenes ? config.adminBootstrap.email : 'admin';
+  const hash = await hashPassword(eigenes ? config.adminBootstrap.password : 'admin');
+  await knex('users').insert({ email, password_hash: hash, role: 'admin', active: true, must_change_password: !eigenes });
 
-  if (!config.adminBootstrap.password) {
-    console.log('================================================================');
-    console.log(' Erstes Admin-Konto angelegt.');
-    console.log(' E-Mail:    ' + config.adminBootstrap.email);
-    console.log(' Passwort:  ' + passwort);
-    console.log(' Dieses Passwort wird nur EINMAL hier ausgegeben - bitte notieren');
-    console.log(' und nach der ersten Anmeldung sofort aendern.');
-    console.log('================================================================');
+  if (!eigenes) {
+    await require('./lib/settings').set('standardzugang_aktiv', 'true');
+    console.log('Erstzugang angelegt: Benutzer "admin", Passwort "admin". Nach der Anmeldung muss ein eigenes Passwort gesetzt werden.');
   } else {
     console.log('Erstes Admin-Konto aus ADMIN_INITIAL_PASSWORD angelegt (' + config.adminBootstrap.email + ').');
   }
@@ -52,19 +51,46 @@ async function main() {
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
-  app.set('trust proxy', 1); // Betrieb hinter Apache/Nginx als Reverse Proxy
+  // Nur hinter einem Reverse Proxy vertrauen (sonst liesse sich die Adresse fuer die
+  // Ratenbegrenzung per X-Forwarded-For faelschen). TRUST_PROXY=1 bzw. Anzahl der Proxys.
+  // Mit SESSION_COOKIE_SECURE=true wird ein Proxy angenommen (HTTPS endet dort).
+  const trustProxy = String(process.env.TRUST_PROXY || '').trim();
+  if (/^\d+$/.test(trustProxy)) app.set('trust proxy', Number(trustProxy));
+  else if (trustProxy === 'true') app.set('trust proxy', 1);
+  else if (trustProxy === '' && process.env.SESSION_COOKIE_SECURE === 'true') app.set('trust proxy', 1);
+  app.disable('x-powered-by');
   // In allen Views verfuegbar: Anzeige von Messwerten (nachgestellte Null-
   // Dezimalstellen weglassen, Schaetzungen ganzzahlig) - Auftrag "Zahlen- und
   // Datumsformate".
   app.locals.formatWert = require('./lib/zahlenFormat').formatWert;
   app.locals.formatZahl = require('./lib/zahlenFormat').formatZahl;
   app.locals.productName = config.PRODUCT_NAME;
+  app.locals.kontoPasswort = true; // Link "Passwort" in der Kopfzeile (Seite gibt es seit 1.4.0)
 
+  // Content-Security-Policy: Skripte nur von der eigenen Adresse (keine Inline-Skripte);
+  // Inline-Stilattribute bleiben erlaubt. QR-Code und Fotovorschau als data:/blob:-Bild.
   app.use(helmet({
-    contentSecurityPolicy: false, // eigene, einfache Inline-Styles/Skripte ohne Build-Schritt
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"],
+        'style-src': ["'self'", "'unsafe-inline'"],
+        'img-src': ["'self'", 'data:', 'blob:'],
+        'connect-src': ["'self'"],
+        'font-src': ["'self'"],
+        'object-src': ["'none'"],
+        'base-uri': ["'self'"],
+        'form-action': ["'self'"],
+        'frame-ancestors': ["'self'"],
+      },
+    },
+    // Ohne HTTPS wuerde HSTS/upgrade den Testbetrieb per HTTP stoeren
+    strictTransportSecurity: process.env.SESSION_COOKIE_SECURE === 'true',
   }));
+  app.use(compression());
   app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 2000 }));
 
   app.use(session({
     store: new KnexSessionStore({ knex, createtable: true, tablename: 'sessions' }),
@@ -86,17 +112,28 @@ async function main() {
     },
   }));
 
+  // Schutz gegen fremde Seiten (CSRF): Schreibende Anfragen muessen von dieser Adresse
+  // kommen. Geprueft werden Origin bzw. Referer; die Lese-API (/api/v1) nutzt Schluessel statt Cookies.
+  app.use(require('./lib/herkunft').pruefeHerkunft);
+
   app.use(auth.loadUserForSession);
   app.use((req, res, next) => { res.locals.pfad = req.path; next(); });
-  app.use('/vendor/chartjs', express.static(path.join(__dirname, '..', 'node_modules', 'chart.js', 'dist')));
-  app.use('/static', express.static(path.join(__dirname, '..', 'public')));
+  app.use('/vendor/chartjs', express.static(path.join(__dirname, '..', 'node_modules', 'chart.js', 'dist'), { maxAge: '7d' }));
+  app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
 
-  const loginLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+  // Zaehlt nur fehlgeschlagene Anmeldeversuche (POST), nicht das Aufrufen der Seite
+  const loginLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+    skip: (req) => req.method === 'GET', skipSuccessfulRequests: true,
+  });
   app.use('/login', loginLimiter);
 
   // Verlangt der Administrator 2FA, bleibt bis zur Einrichtung nur die Einrichtungsseite erreichbar
   app.use(async (req, res, next) => {
-    if (!req.user || req.user.totp_enabled || req.path.startsWith('/static') || req.path.startsWith('/konto/2fa') || req.path === '/logout') return next();
+    if (!req.user || req.path.startsWith('/static') || req.path === '/logout') return next();
+    // Pflichtwechsel des Passworts (Erstzugang admin/admin, vom Administrator gesetzt)
+    if (req.user.must_change_password) return req.path === '/konto/passwort' ? next() : res.redirect('/konto/passwort');
+    if (req.user.totp_enabled || req.path.startsWith('/konto/2fa')) return next();
     if (await require('./lib/zweiFaktor').istErzwungen()) return res.redirect('/konto/2fa');
     next();
   });

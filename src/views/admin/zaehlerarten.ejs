@@ -28,7 +28,7 @@
           </form>
           <% if (t.anzahl_zaehler === 0) { %>
             |
-            <form method="post" action="/admin/zaehlerarten/<%= t.id %>/loeschen" class="inline" onsubmit="return confirm('Zählerart \'<%= t.label %>\' wirklich endgültig löschen?');">
+            <form method="post" action="/admin/zaehlerarten/<%= t.id %>/loeschen" class="inline" data-bestaetigen="Zählerart „<%= t.label %>“ wirklich endgültig löschen?">
               <button type="submit" class="link-knopf link-knopf-gefahr">Löschen</button>
             </form>
           <% } %>

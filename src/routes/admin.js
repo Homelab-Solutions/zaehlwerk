@@ -71,7 +71,7 @@ router.post('/benutzer', async (req, res) => {
     const role = req.body.role === 'admin' ? 'admin' : 'user';
     if (!email || !passwort || passwort.length < 8) throw new Error('E-Mail und ein Passwort mit mindestens 8 Zeichen sind erforderlich.');
     const hash = await hashPassword(passwort);
-    await knex('users').insert({ email, password_hash: hash, role, active: true });
+    await knex('users').insert({ email, password_hash: hash, role, active: true, must_change_password: true }); // eigenes Passwort bei der ersten Anmeldung
     await audit.log(req.user.id, 'benutzer_angelegt', { email, role });
     res.redirect('/admin/benutzer');
   } catch (err) {
@@ -119,7 +119,9 @@ router.post('/benutzer/:id/passwort', async (req, res) => {
     return res.status(400).render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: 'Das neue Passwort muss mindestens 8 Zeichen haben.', erfolg: null });
   }
   const hash = await hashPassword(neuesPasswort);
-  await knex('users').where({ id: req.params.id }).update({ password_hash: hash, updated_at: knex.fn.now() });
+  // Fremde Konten muessen das vom Administrator gesetzte Passwort bei der naechsten Anmeldung aendern
+  const pflicht = Number(req.params.id) !== req.user.id;
+  await knex('users').where({ id: req.params.id }).update({ password_hash: hash, must_change_password: pflicht, updated_at: knex.fn.now() });
   await audit.log(req.user.id, 'benutzer_passwort_zurueckgesetzt', { user_id: req.params.id });
   const benutzer = await ladeBenutzerMitGruppenrechten();
   const gruppen = await knex('meter_groups').where({ active: true }).orderBy('sort_order');
@@ -1252,6 +1254,8 @@ const AUDIT_LABELS = {
   benutzer_aktiviert: 'Benutzerkonto aktiviert',
   benutzer_deaktiviert: 'Benutzerkonto deaktiviert',
   benutzer_passwort_zurueckgesetzt: 'Benutzerpasswort zurückgesetzt',
+  passwort_geaendert: 'Eigenes Passwort geändert',
+  '2fa_codes_erneuert': '2FA-Wiederherstellungscodes erneuert',
   benutzer_gruppenrechte_geaendert: 'Benutzer-Gruppenrechte geändert',
   ki_einstellungen_geaendert: 'KI-Einstellungen geändert',
   smtp_einstellungen_geaendert: 'SMTP-Einstellungen geändert',

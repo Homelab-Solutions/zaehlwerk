@@ -1,13 +1,14 @@
 <%- include('partials/header', { titel }) %>
 <div class="karte karte-schmal">
   <h1>Anmelden</h1>
+  <% if (typeof standardzugang !== 'undefined' && standardzugang) { %><p class="meldung meldung-hinweis">Erstzugang: Benutzer <strong>admin</strong>, Passwort <strong>admin</strong>. Nach der Anmeldung muss ein eigenes Passwort gesetzt werden.</p><% } %>
   <% if (fehler) { %><p class="meldung meldung-fehler"><%= fehler %></p><% } %>
   <form method="post" action="/login" class="formular">
-    <label>E-Mail
-      <input type="email" name="email" required autofocus>
+    <label>E-Mail oder Benutzername
+      <input type="text" name="email" required autofocus autocomplete="username" maxlength="190" autocapitalize="none" spellcheck="false">
     </label>
     <label>Passwort
-      <input type="password" name="passwort" required>
+      <input type="password" name="passwort" required autocomplete="current-password" maxlength="200">
     </label>
     <button type="submit">Anmelden</button>
   </form>

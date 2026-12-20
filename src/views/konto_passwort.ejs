@@ -1,0 +1,14 @@
+<%- include('partials/header', { titel }) %>
+<div class="karte karte-schmal">
+  <h1>Passwort ändern</h1>
+  <% if (pflicht) { %><p class="meldung meldung-fehler">Bitte jetzt ein eigenes Passwort festlegen. Erst danach geht es weiter.</p><% } %>
+  <% if (erfolg) { %><p class="meldung meldung-erfolg"><%= erfolg %> <a href="/">Weiter zum Dashboard</a></p><% } %>
+  <% if (fehler) { %><p class="meldung meldung-fehler"><%= fehler %></p><% } %>
+  <form method="post" action="/konto/passwort" class="formular">
+    <label>Bisheriges Passwort<input type="password" name="altes_passwort" required autocomplete="current-password"></label>
+    <label>Neues Passwort (mindestens 8 Zeichen)<input type="password" name="neues_passwort" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+    <label>Neues Passwort wiederholen<input type="password" name="neues_passwort_wdh" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+    <button type="submit">Passwort speichern</button>
+  </form>
+</div>
+<%- include('partials/footer') %>

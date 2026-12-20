@@ -63,7 +63,7 @@
             <% } %>
           </td>
           <td data-label="2FA"><%= b.totp_enabled ? 'aktiv' : 'aus' %>
-            <% if (b.totp_enabled) { %><form method="post" action="/admin/benutzer/<%= b.id %>/2fa-zuruecksetzen" class="inline" onsubmit="return confirm('2FA für dieses Konto zurücksetzen?')"><button type="submit" class="link-knopf">Zurücksetzen</button></form><% } %></td>
+            <% if (b.totp_enabled) { %><form method="post" action="/admin/benutzer/<%= b.id %>/2fa-zuruecksetzen" class="inline" data-bestaetigen="2FA für dieses Konto zurücksetzen?"><button type="submit" class="link-knopf">Zurücksetzen</button></form><% } %></td>
           <td data-label="Aktionen" class="aktionen-zelle">
             <form method="post" action="/admin/benutzer/<%= b.id %>/aktiv" class="inline">
               <input type="hidden" name="aktiv" value="<%= b.active ? '0' : '1' %>">

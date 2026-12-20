@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 - 2026-12-20
+
+- Sicherheit: Schutz gegen fremde Formulare (CSRF): schreibende Anfragen müssen von dieser Seite kommen (Sec-Fetch-Site, Origin/Referer; Proxy-Adressen über `ERLAUBTE_HERKUENFTE`).
+- Sicherheit: Content-Security-Policy (`script-src 'self'`); alle Inline-Skripte und Inline-Ereignisse entfernt. Dabei behoben: Zählernummer bzw. Zählerart-Name in den Lösch-Rückfragen konnte Skript ausführen.
+- Sicherheit: Dem Reverse Proxy wird nur noch mit `TRUST_PROXY` (oder `SESSION_COOKIE_SECURE=true`) vertraut; vorher ließ sich die Adresse für die Anmeldesperre per `X-Forwarded-For` fälschen.
+- Sicherheit: Nach einem Passwortwechsel (selbst, durch den Administrator oder per Notfall-Werkzeug) enden alle anderen Anmeldungen des Kontos.
+- Sicherheit: Anmeldung verrät über die Antwortzeit nicht mehr, ob ein Konto existiert; Längenbegrenzungen für Anmeldedaten und Formulare.
+- Neu: Erstzugang `admin`/`admin` mit Hinweis auf der Anmeldeseite und Pflicht zum Passwortwechsel (statt Zufallspasswort im Log). Bestehende Installationen sind nicht betroffen.
+- Neu: Eigenes Passwort ändern (Kopfzeile „Passwort“). Vom Administrator angelegte oder zurückgesetzte Passwörter müssen beim nächsten Anmelden geändert werden.
+- Neu: 2FA – neue Wiederherstellungscodes erzeugen, Anzahl der übrigen Codes, Schlüssel in Vierergruppen.
+- Anmeldesperre zählt nur noch Fehlversuche (vorher zählte jeder Aufruf der Anmeldeseite).
+- Schneller: Kompression (gzip) und Zwischenspeicher für statische Dateien; Startseite mit allen Dateien 255 KB → 87 KB.
+- Telefon/Touch: Zweit- und Textknöpfe mindestens 44 px hoch.
+- Unraid-Vorlage: `DB_DRIVER`-Beschreibung korrigiert (`mariadb`), neue Proxy-Variablen. Kurze README, ausführliches Handbuch unter `docs/HANDBUCH.md`, Tests unter `test/`.
+
 ## 1.3.2 - 2026-12-18
 
 - Sicherheit: Die Zählerliste auf der Messwert-Seite wird im `<script>` mit maskiertem `<` ausgegeben (verhindert, dass eine Zählernummer mit `</script>` Code in anderen Browsern ausführt).

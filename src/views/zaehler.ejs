@@ -33,7 +33,7 @@ function zaehlerTabelle(liste) { %>
           <a href="/zaehler/<%= z.id %>/bearbeiten">Bearbeiten</a>
           <% if (z.active) { %> | <a href="/zaehler/<%= z.id %>/bearbeiten#wechsel">Zählerwechsel</a><% } %>
           |
-          <form method="post" action="/zaehler/<%= z.id %>/loeschen" class="inline" onsubmit="return confirm('Zähler <%= z.number %> wirklich endgültig löschen?');">
+          <form method="post" action="/zaehler/<%= z.id %>/loeschen" class="inline" data-bestaetigen="Zähler <%= z.number %> wirklich endgültig löschen?">
             <button type="submit" class="link-knopf link-knopf-gefahr" <%- z.reading_count > 0 ? 'disabled title="Hat Messwerte - kann nicht gelöscht werden, stattdessen deaktivieren"' : '' %>>Löschen</button>
           </form>
         </td>

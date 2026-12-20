@@ -41,7 +41,15 @@ async function aktiviere(userId, geheimnis, zaehler = 0) {
   return klar;
 }
 
+async function neueCodes(userId) {
+  const { klar, hashes } = totp.neueWiederherstellungscodes();
+  await knex('users').where({ id: userId }).update({ totp_recovery: JSON.stringify(hashes) });
+  return klar;
+}
+
+const restCodes = (user) => { try { return JSON.parse(user.totp_recovery || '[]').length; } catch { return 0; } };
+
 const deaktiviere = (userId) =>
   knex('users').where({ id: userId }).update({ totp_secret_enc: null, totp_enabled: false, totp_last_counter: 0, totp_recovery: null });
 
-module.exports = { istErzwungen, setzeErzwungen, pruefeEingabe, aktiviere, deaktiviere, totp };
+module.exports = { istErzwungen, setzeErzwungen, pruefeEingabe, aktiviere, neueCodes, restCodes, deaktiviere, totp };

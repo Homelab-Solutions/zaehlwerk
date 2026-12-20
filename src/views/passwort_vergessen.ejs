@@ -1,9 +1,10 @@
 <%- include('partials/header', { titel }) %>
 <div class="karte karte-schmal">
   <h1>Passwort vergessen</h1>
-  <p>Zählwerk versendet keine Passwort-Mails. Ein Administrator kann dein Passwort unter „Benutzer“ neu setzen.</p>
+  <p>Zählwerk versendet keine Passwort-Mails. Ein Administrator kann dein Passwort unter „Benutzer“ neu setzen; du änderst es dann beim nächsten Anmelden.</p>
   <p>Ist das Administrator-Konto betroffen, hilft die Wiederherstellung auf dem Server:</p>
-  <pre>docker exec -it &lt;Containername&gt; node src/werkzeuge/passwort-zuruecksetzen.js &lt;E-Mail&gt; "&lt;neues Passwort&gt;"</pre>
+  <pre>docker exec -it &lt;Containername&gt; node src/werkzeuge/passwort-zuruecksetzen.js &lt;E-Mail oder admin&gt; "&lt;neues Passwort&gt;"</pre>
+  <p>Danach mit dem neuen Passwort anmelden und es sofort ändern. Andere Anmeldungen des Kontos werden dabei beendet.</p>
   <p><a href="/login">Zurück zur Anmeldung</a></p>
 </div>
 <%- include('partials/footer') %>

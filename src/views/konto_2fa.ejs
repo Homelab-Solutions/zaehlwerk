@@ -10,6 +10,14 @@
   <pre class="code-liste"><%= codes.join('\n') %></pre>
 <% } else if (user.totp_enabled) { %>
   <p>2FA ist <strong>aktiv</strong>. Bei der Anmeldung wird nach dem Passwort ein Code aus der Authenticator-App verlangt.</p>
+  <p>Unbenutzte Wiederherstellungscodes: <strong><%= typeof rest !== 'undefined' ? rest : 0 %></strong></p>
+  <form method="post" action="/konto/2fa/neue-codes" class="formular">
+    <h2>Neue Wiederherstellungscodes</h2>
+    <p class="text-schwach">Die bisherigen Codes werden dabei ungültig.</p>
+    <label>Passwort<input type="password" name="passwort" required autocomplete="current-password"></label>
+    <label>Code aus der App<input name="code" required autocomplete="one-time-code" inputmode="numeric"></label>
+    <button type="submit">Neue Codes erzeugen</button>
+  </form>
   <% if (!erzwungen) { %>
   <form method="post" action="/konto/2fa/deaktivieren" class="formular">
     <h2>Ausschalten</h2>
@@ -21,7 +29,7 @@
 <% } else if (setup) { %>
   <p>1. Authenticator-App öffnen (z. B. Aegis, Google Authenticator, Microsoft Authenticator) und diesen Code scannen:</p>
   <p><img src="<%= setup.qr %>" alt="QR-Code für die Authenticator-App" width="220" height="220"></p>
-  <p>Oder den Schlüssel von Hand eintragen: <code><%= setup.geheimnis %></code></p>
+  <p>Oder den Schlüssel von Hand eintragen: <code class="schluessel"><%= setup.geheimnis.replace(/(.{4})/g, '$1 ').trim() %></code></p>
   <form method="post" action="/konto/2fa/aktivieren" class="formular">
     <label>2. Den 6-stelligen Code aus der App eingeben<input name="code" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]{6,7}"></label>
     <button type="submit">Bestätigen und aktivieren</button>

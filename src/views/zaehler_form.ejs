@@ -3,7 +3,7 @@
 <% if (fehler) { %><p class="meldung meldung-fehler"><%= fehler %></p><% } %>
 
 <div class="karte">
-  <form method="post" action="<%= zaehler ? ('/zaehler/' + zaehler.id) : '/zaehler' %>" class="formular">
+  <form method="post" action="<%= zaehler ? ('/zaehler/' + zaehler.id) : '/zaehler' %>" class="formular" data-zaehler-formular="<%= zaehler ? 'bearbeiten' : 'neu' %>">
     <label>Zählerart
       <select name="meter_type_id" id="meter_type_id" required>
         <% meterTypes.forEach(t => { %>
@@ -135,37 +135,4 @@
 </div>
 <% } %>
 
-<script>
-(function () {
-  var istNeu = <%- JSON.stringify(!zaehler) %>;
-  var betreiberSelect = document.getElementById('betreiber_typ');
-  var benachrichtigenBox = document.getElementById('eichfrist_benachrichtigen');
-  if (istNeu && betreiberSelect && benachrichtigenBox) {
-    betreiberSelect.addEventListener('change', function () {
-      benachrichtigenBox.checked = betreiberSelect.value !== 'energieversorger';
-    });
-  }
-
-  // Vorgabe der gewaehlten Zaehlerart ("Vom Versorger betrieben") als
-  // Voreinstellung fuer einen neuen Zaehler uebernehmen - bleibt jederzeit
-  // manuell ueberschreibbar (Auftrag Abschnitt 2).
-  var meterTypeSelect = document.getElementById('meter_type_id');
-  // Die Einheit folgt beim Wechsel der Zaehlerart deren Einheit.
-  var einheitSelect = document.getElementById('unit');
-  if (meterTypeSelect && einheitSelect) {
-    meterTypeSelect.addEventListener('change', function () {
-      var einheit = meterTypeSelect.options[meterTypeSelect.selectedIndex].getAttribute('data-einheit');
-      if (einheit) einheitSelect.value = einheit;
-    });
-  }
-  if (istNeu && meterTypeSelect && betreiberSelect) {
-    meterTypeSelect.addEventListener('change', function () {
-      var option = meterTypeSelect.options[meterTypeSelect.selectedIndex];
-      var standard = option && option.getAttribute('data-betreiber-versorger-standard') === '1';
-      betreiberSelect.value = standard ? 'energieversorger' : 'eigentuemer';
-      betreiberSelect.dispatchEvent(new Event('change'));
-    });
-  }
-})();
-</script>
 <%- include('partials/footer') %>

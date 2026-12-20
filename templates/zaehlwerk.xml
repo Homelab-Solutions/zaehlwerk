@@ -8,21 +8,24 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Homelab-Solutions/zaehlwerk/issues</Support>
   <Project>https://github.com/Homelab-Solutions/zaehlwerk</Project>
-  <Overview>Zählerstände für Haus und Mietwohnung erfassen und auswerten: Verlauf, Diagramme, Prognose, Export. Speichert standardmäßig in SQLite, optional MariaDB.</Overview>
+  <Overview>Zählerstände für Haus und Mietwohnung erfassen und auswerten: Verlauf, Diagramme, Prognose, Export. Speichert standardmäßig in SQLite, optional MariaDB. Erstzugang admin/admin (Passwortwechsel beim ersten Anmelden), 2FA und Vollbackup in der Oberfläche.</Overview>
   <Category>HomeAutomation: Tools:Utilities</Category>
   <Icon>https://raw.githubusercontent.com/homelab-solutions/zaehlwerk/main/zaehlwerk-icon.png</Icon>
   <WebUI>http://[IP]:[PORT:3008]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/homelab-solutions/zaehlwerk/main/templates/zaehlwerk.xml</TemplateURL>
   <Config Name="WebUI-Port" Target="3008" Default="3008" Mode="tcp" Description="Port der Weboberfläche" Type="Port" Display="always" Required="true" Mask="false">3008</Config>
   <Config Name="Daten" Target="/app/data" Default="/mnt/user/appdata/zaehlwerk" Mode="rw" Description="Persistente Daten" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/zaehlwerk</Config>
-  <Config Name="ADMIN_INITIAL_EMAIL" Target="ADMIN_INITIAL_EMAIL" Default="admin@local" Mode="" Description="E-Mail des ersten Administrators" Type="Variable" Display="always" Required="false" Mask="false">admin@local</Config>
-  <Config Name="ADMIN_INITIAL_PASSWORD" Target="ADMIN_INITIAL_PASSWORD" Default="" Mode="" Description="leer = zufälliges Passwort, steht beim ersten Start im Container-Log" Type="Variable" Display="always" Required="false" Mask="true"></Config>
-  <Config Name="DB_DRIVER" Target="DB_DRIVER" Default="sqlite" Mode="" Description="sqlite oder mysql (dann DB_HOST usw. ergänzen)" Type="Variable" Display="advanced" Required="false" Mask="false">sqlite</Config>
+  <Config Name="ADMIN_INITIAL_EMAIL" Target="ADMIN_INITIAL_EMAIL" Default="admin@local" Mode="" Description="Nur zusammen mit ADMIN_INITIAL_PASSWORD: Anmeldename des ersten Administrators" Type="Variable" Display="always" Required="false" Mask="false">admin@local</Config>
+  <Config Name="ADMIN_INITIAL_PASSWORD" Target="ADMIN_INITIAL_PASSWORD" Default="" Mode="" Description="leer = Erstzugang admin/admin, beim ersten Anmelden muss ein eigenes Passwort gesetzt werden" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="DB_DRIVER" Target="DB_DRIVER" Default="sqlite" Mode="" Description="sqlite oder mariadb (dann DB_HOST usw. ergänzen)" Type="Variable" Display="advanced" Required="false" Mask="false">sqlite</Config>
   <Config Name="DB_HOST" Target="DB_HOST" Default="" Mode="" Description="Nur bei MariaDB" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="DB_PORT" Target="DB_PORT" Default="3306" Mode="" Description="Nur bei MariaDB" Type="Variable" Display="advanced" Required="false" Mask="false">3306</Config>
   <Config Name="DB_NAME" Target="DB_NAME" Default="" Mode="" Description="Nur bei MariaDB" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="DB_USER" Target="DB_USER" Default="" Mode="" Description="Nur bei MariaDB" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="DB_PASSWORD" Target="DB_PASSWORD" Default="" Mode="" Description="Nur bei MariaDB" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="TRUST_PROXY" Target="TRUST_PROXY" Default="" Mode="" Description="Hinter einem Reverse Proxy: 1 (Anzahl der Proxys). Leer = kein Proxy" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="SESSION_COOKIE_SECURE" Target="SESSION_COOKIE_SECURE" Default="false" Mode="" Description="true, wenn nur per HTTPS (Reverse Proxy) zugegriffen wird" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="ERLAUBTE_HERKUENFTE" Target="ERLAUBTE_HERKUENFTE" Default="" Mode="" Description="Nur nötig, wenn der Proxy den Host-Kopf umschreibt: öffentliche Adresse, z. B. https://zaehler.example.org" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer-ID der App und der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppen-ID der Daten" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
 </Container>

@@ -1,8 +1,9 @@
-require('dotenv').config();
+// Tests setzen ZAEHLWERK_OHNE_ENV=1, damit nie die .env des Betriebs geladen wird.
+if (process.env.ZAEHLWERK_OHNE_ENV !== '1') require('dotenv').config();
 const path = require('path');
 
 const PROJECT_ROOT = path.join(__dirname, '..');
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, '..', 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const TMP_UPLOADS_DIR = path.join(UPLOADS_DIR, 'tmp');
 const TEMPLATES_DIR = path.join(DATA_DIR, 'vorlagen');
@@ -34,7 +35,7 @@ module.exports = {
   mariadb: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'appfactory_admin',
+    user: process.env.DB_USER || 'zaehlwerk',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'zaehlwerk',
   },

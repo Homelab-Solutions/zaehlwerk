@@ -3,7 +3,7 @@
 <% if (fehler) { %><p class="meldung meldung-fehler"><%= fehler %></p><% } %>
 
 <div class="karte">
-  <form method="post" action="<%= zaehlerart ? ('/admin/zaehlerarten/' + zaehlerart.id) : '/admin/zaehlerarten' %>" class="formular">
+  <form method="post" action="<%= zaehlerart ? ('/admin/zaehlerarten/' + zaehlerart.id) : '/admin/zaehlerarten' %>" class="formular"<%= zaehlerart ? '' : ' data-zaehlerart-neu' %>>
     <label>Name
       <input type="text" name="label" value="<%= zaehlerart ? zaehlerart.label : '' %>" required>
     </label>
@@ -39,18 +39,4 @@
     <button type="submit">Speichern</button>
   </form>
 </div>
-<% if (!zaehlerart) { %>
-<script>
-(function () {
-  var waermeKombiBox = document.getElementById('waerme_kombi');
-  var unitSelect = document.getElementById('unit');
-  if (waermeKombiBox && unitSelect) {
-    waermeKombiBox.addEventListener('change', function () {
-      if (waermeKombiBox.checked) { unitSelect.value = 'kWh'; unitSelect.disabled = true; }
-      else { unitSelect.disabled = false; }
-    });
-  }
-})();
-</script>
-<% } %>
 <%- include('../partials/footer') %>

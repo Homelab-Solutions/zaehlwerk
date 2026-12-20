@@ -17,7 +17,7 @@
   <h2>Schritt 1: Zielverbindung prüfen</h2>
   <form method="post" action="/admin/datenbank/testen" class="formular">
     <label>Zieltreiber
-      <select name="ziel_treiber" id="ziel_treiber" onchange="document.getElementById('mariadb-felder').style.display = this.value === 'mariadb' ? 'block' : 'none'">
+      <select name="ziel_treiber" id="ziel_treiber">
         <option value="sqlite">Lokale SQLite-Datei</option>
         <option value="mariadb" selected>Externe MariaDB</option>
       </select>
@@ -25,7 +25,7 @@
     <div id="mariadb-felder">
       <label>Host <input type="text" name="ziel_host" placeholder="z. B. <db-host>"></label>
       <label>Port <input type="number" name="ziel_port" value="3306"></label>
-      <label>Benutzer <input type="text" name="ziel_user" placeholder="z. B. appfactory_admin"></label>
+      <label>Benutzer <input type="text" name="ziel_user" placeholder="z. B. zaehlwerk"></label>
       <label>Passwort <input type="password" name="ziel_passwort"></label>
       <label>Datenbankname <input type="text" name="ziel_datenbank" placeholder="z. B. zaehlwerk"></label>
     </div>

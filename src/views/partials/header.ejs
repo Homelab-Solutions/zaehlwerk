@@ -4,9 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><%= titel %> - <%= typeof productName !== 'undefined' ? productName : 'Zählwerk' %></title>
+<link rel="icon" type="image/png" href="/static/img/icon-192.png">
+<link rel="apple-touch-icon" href="/static/img/icon-192.png">
 <script src="/static/js/thema.js"></script>
 <link rel="stylesheet" href="/static/css/style.css">
 <script src="/static/js/pw-auge.js" defer></script>
+<script src="/static/js/seite.js" defer></script>
 </head>
 <body>
 <% if (typeof user !== 'undefined' && user) {
@@ -18,7 +21,7 @@
     <div class="kopf-benutzer kopf-benutzer-desktop">
       <label class="design-wahl">Design <select class="design-select" aria-label="Design wählen"></select></label>
       <span><%= user.email %> (<%= user.role %>)</span>
-      <a href="/konto/2fa">2FA</a> <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
+      <% if (typeof kontoPasswort !== 'undefined') { %><a href="/konto/passwort">Passwort</a> <% } %><a href="/konto/2fa">2FA</a> <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
     </div>
     <button type="button" id="nav-umschalter" class="nav-umschalter" aria-expanded="false" aria-controls="hauptnav">
       <span class="nav-umschalter-strich"></span>
@@ -38,11 +41,10 @@
     <div class="kopf-benutzer kopf-benutzer-mobil">
       <label class="design-wahl">Design <select class="design-select" aria-label="Design wählen"></select></label>
       <span><%= user.email %> (<%= user.role %>)</span>
-      <a href="/konto/2fa">2FA</a> <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
+      <% if (typeof kontoPasswort !== 'undefined') { %><a href="/konto/passwort">Passwort</a> <% } %><a href="/konto/2fa">2FA</a> <form method="post" action="/logout" class="inline"><button type="submit" class="link-knopf">Abmelden</button></form>
     </div>
   </nav>
 </header>
 <script src="/static/js/nav.js"></script>
 <% } %>
-<script>if (window.ZaehlwerkThema) document.querySelectorAll(".design-select").forEach(function (sel) { window.ZaehlwerkThema.binde(sel); });</script>
 <main class="inhalt<%= typeof breit !== 'undefined' && breit ? ' inhalt-breit' : '' %>">

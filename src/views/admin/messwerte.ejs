@@ -75,7 +75,7 @@ function sortLink(spalte, text) {
           <td data-label="Aktionen" class="aktionen-zelle">
             <a href="/admin/messwerte/<%= r.id %>/bearbeiten">Bearbeiten</a>
             |
-            <form method="post" action="/admin/messwerte/<%= r.id %>/loeschen" class="inline" onsubmit="return confirm('Diesen Messwert (<%= r.meter_number %>, ' + new Date('<%= r.reading_at %>').toLocaleDateString('de-DE') + ') wirklich endgültig löschen?');">
+            <form method="post" action="/admin/messwerte/<%= r.id %>/loeschen" class="inline" data-bestaetigen="Diesen Messwert (<%= r.meter_number %>, <%= new Date(r.reading_at).toLocaleDateString('de-DE') %>) wirklich endgültig löschen?">
               <button type="submit" class="link-knopf link-knopf-gefahr">Löschen</button>
             </form>
           </td>

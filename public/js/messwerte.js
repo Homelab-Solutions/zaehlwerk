@@ -1,4 +1,9 @@
 (function () {
+  // Zaehlerliste kommt als JSON-Datenblock (kein Inline-Skript wegen CSP)
+  let zaehlerListe = [];
+  try { zaehlerListe = JSON.parse((document.getElementById('zaehler-liste') || {}).textContent || '[]'); } catch (e) { zaehlerListe = []; }
+  const datumFeld = document.getElementById('datum');
+  if (datumFeld && !datumFeld.value) datumFeld.value = new Date().toISOString().slice(0, 10);
   const kameraInput = document.getElementById('foto-kamera-input');
   const dateiInput = document.getElementById('foto-datei-input');
   const analysierenKnopf = document.getElementById('foto-analysieren-knopf');
@@ -66,7 +71,7 @@
   // mengenzaehler die Messgroesse (Waermemenge/Volumen) je Einheit, alle
   // anderen Zaehlerarten "Zaehlerstand (<Einheit>)".
   function stromfeldAktualisieren() {
-    const liste = window.__ZAEHLER_LISTE__ || [];
+    const liste = zaehlerListe;
     const gewaehlt = liste.find((z) => String(z.id) === meterSelect.value);
     const strom = istStromZaehler(gewaehlt);
     const waermeKombi = Boolean(gewaehlt && gewaehlt.waermeKombi);
@@ -111,7 +116,7 @@
   // Auswahl nie ueberschrieben; bei Mehrdeutigkeit erfolgt keine Zuordnung.
   function zaehlerVorschlagen(zaehlernummer) {
     if (!zaehlernummer || !meterSelect || meterSelect.value) return null;
-    const liste = window.__ZAEHLER_LISTE__ || [];
+    const liste = zaehlerListe;
     const gesucht = String(zaehlernummer).trim().toLowerCase();
     const treffer = liste.filter((z) => String(z.number).trim().toLowerCase() === gesucht);
     if (treffer.length === 1) {

@@ -63,11 +63,12 @@ aktuellen `docker-compose.yml` bewusst noch nicht verwendet.
 
 ## Umgebungsvariablen (Kurzüberblick für die Vorlage)
 
-Siehe README-Abschnitt „Ersteinrichtung“ für die vollständige Liste. Für eine
+Siehe README-Abschnitt „Einstellungen“ für die vollständige Liste. Für eine
 CA-Vorlage am wichtigsten: `DB_DRIVER`, `DB_HOST`/`DB_PORT`/`DB_USER`/
 `DB_PASSWORD`/`DB_NAME` (nur bei MariaDB), `ADMIN_INITIAL_EMAIL`,
-`ADMIN_INITIAL_PASSWORD` (leer lassen für automatische Zufallserzeugung mit
-einmaliger Ausgabe in den Container-Logs), `PRODUCT_NAME`.
+`ADMIN_INITIAL_PASSWORD` (leer lassen: Erstzugang `admin`/`admin`, Passwortwechsel
+beim ersten Anmelden), `TRUST_PROXY`/`SESSION_COOKIE_SECURE`/`ERLAUBTE_HERKUENFTE`
+(Reverse Proxy), `PRODUCT_NAME`.
 
 ## Persistenter Datenpfad
 

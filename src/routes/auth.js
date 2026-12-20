@@ -1,6 +1,6 @@
 const express = require('express');
 const knex = require('../db/knex');
-const { verifyPassword } = require('../lib/auth');
+const { verifyPassword, passwortStand } = require('../lib/auth');
 const audit = require('../lib/audit');
 const zf = require('../lib/zweiFaktor');
 
@@ -14,9 +14,15 @@ const regVersuche = new Map();
 const registrierungAn = async () => (await settings.get('registrierung_aktiv')) === 'true';
 
 
+// Solange der Erstzugang admin/admin gilt, zeigt die Anmeldeseite einen Hinweis.
+const standardzugang = async () => (await settings.get('standardzugang_aktiv')) === 'true';
+const loginSeite = async (res, status, fehler) => res.status(status).render('login', {
+  titel: 'Anmelden', fehler, registrierung: await registrierungAn(), standardzugang: await standardzugang(),
+});
+
 router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
-  res.render('login', { titel: 'Anmelden', fehler: null, registrierung: await registrierungAn() });
+  await loginSeite(res, 200, null);
 });
 
 router.get('/registrieren', async (req, res) => {
@@ -55,20 +61,24 @@ router.get('/passwort-vergessen', (req, res) => res.render('passwort_vergessen',
 router.post('/login', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const passwort = String(req.body.passwort || '');
-  const user = await knex('users').whereRaw('lower(email) = ?', [email]).first();
+  const user = email && email.length <= 190 ? await knex('users').whereRaw('lower(email) = ?', [email]).first() : null;
 
-  const ok = user && user.active && (await verifyPassword(passwort, user.password_hash));
-  if (user && user.pending && (await verifyPassword(passwort, user.password_hash))) {
-    return res.status(403).render('login', { titel: 'Anmelden', fehler: 'Dein Konto wartet noch auf die Freigabe durch den Administrator.', registrierung: await registrierungAn() });
+  // Immer genau ein Vergleich (auch ohne Konto), damit die Antwortzeit nichts verraet
+  const passwortOk = passwort.length <= 200 && (await verifyPassword(passwort, user ? user.password_hash : null));
+  if (user && user.pending && passwortOk) {
+    return loginSeite(res, 403, 'Dein Konto wartet noch auf die Freigabe durch den Administrator.');
   }
+  const ok = Boolean(user && user.active && passwortOk);
   if (!ok) {
-    await audit.log(user ? user.id : null, 'login_fehlgeschlagen', { email });
-    return res.status(401).render('login', { titel: 'Anmelden', fehler: 'E-Mail oder Passwort ist falsch, oder das Konto ist deaktiviert.', registrierung: await registrierungAn() });
+    await audit.log(user ? user.id : null, 'login_fehlgeschlagen', { email: email.slice(0, 190) });
+    return loginSeite(res, 401, 'E-Mail oder Passwort ist falsch, oder das Konto ist deaktiviert.');
   }
 
-  const weiter = user.totp_enabled ? { pending2fa: { userId: user.id, bis: Date.now() + 5 * 60 * 1000, versuche: 0 } } : { userId: user.id };
+  const weiter = user.totp_enabled
+    ? { pending2fa: { userId: user.id, bis: Date.now() + 5 * 60 * 1000, versuche: 0 } }
+    : { userId: user.id, pwStand: passwortStand(user) };
   req.session.regenerate((err) => {
-    if (err) return res.status(500).render('login', { titel: 'Anmelden', fehler: 'Anmeldung fehlgeschlagen, bitte erneut versuchen.' });
+    if (err) return loginSeite(res, 500, 'Anmeldung fehlgeschlagen, bitte erneut versuchen.');
     Object.assign(req.session, weiter);
     if (user.totp_enabled) return res.redirect('/login/2fa');
     audit.log(user.id, 'login', null);
@@ -96,6 +106,7 @@ router.post('/login/2fa', async (req, res) => {
   req.session.regenerate((err) => {
     if (err) return res.status(500).redirect('/login');
     req.session.userId = user.id;
+    req.session.pwStand = passwortStand(user);
     audit.log(user.id, 'login', { zweiter_faktor: true });
     res.redirect('/');
   });
