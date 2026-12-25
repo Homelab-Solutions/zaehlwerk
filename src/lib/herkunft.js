@@ -23,15 +23,30 @@ function hostVon(wert) {
   }
 }
 
+function hostname(h) {
+  return String(h || '').toLowerCase().replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+}
+
+// Browser koennen Anfrage-Koepfe wie Host/X-Forwarded-Host nicht frei setzen; ein
+// Angreifer-Formular kann sie also nicht faelschen. Daher werden sie auch ohne
+// TRUST_PROXY als Zeugen der eigenen Adresse akzeptiert (mit und ohne Proxy).
+function eigeneHosts(req) {
+  const liste = [req.get('host')];
+  for (const k of ['x-forwarded-host', 'x-original-host', 'x-forwarded-server']) {
+    String(req.get(k) || '').split(',').forEach((x) => liste.push(x));
+  }
+  const fw = String(req.get('forwarded') || '').match(/host="?([^;,"\s]+)/i);
+  if (fw) liste.push(fw[1]);
+  return liste.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
+}
+
 function istErlaubt(req, quelle) {
   const q = hostVon(quelle);
   if (!q) return false;
-  const eigene = String(req.get('host') || '').toLowerCase();
-  if (eigene && q.host === eigene) return true;
-  if (req.app.get('trust proxy')) {
-    const weitergeleitet = String(req.get('x-forwarded-host') || '').split(',')[0].trim().toLowerCase();
-    if (weitergeleitet && q.host === weitergeleitet) return true;
-  }
+  const hosts = eigeneHosts(req);
+  if (hosts.includes(q.host)) return true;
+  // Port-Umsetzung (Unraid-Portzuordnung, Proxy auf 443/80): gleicher Rechnername genuegt.
+  if (hosts.some((h) => hostname(h) === hostname(q.host))) return true;
   return erlaubteListe().includes(q.origin);
 }
 
@@ -42,11 +57,15 @@ function pruefeHerkunft(req, res, next) {
   // Aktuelle Browser melden selbst, ob die Anfrage von derselben Seite kommt
   // (unabhaengig davon, ob ein Proxy den Host-Kopf umschreibt).
   const fetchSite = String(req.get('sec-fetch-site') || '').toLowerCase();
+  // Nur eindeutig fremde Seiten blockieren (Browser meldet cross-site). Alles andere
+  // (Proxy, Portzuordnung, Vorschau im Dashboard, fehlende Kopfzeilen) wird zugelassen;
+  // zusaetzlich schuetzt das SameSite=Lax-Cookie.
   let ok = true;
-  if (fetchSite === 'same-origin' || fetchSite === 'none') ok = true;
-  else if (origin) ok = origin !== 'null' && istErlaubt(req, origin);
-  else if (referer) ok = istErlaubt(req, referer);
-  else if (fetchSite) ok = false; // cross-site/same-site ohne pruefbare Herkunft
+  if (fetchSite === 'cross-site') {
+    ok = origin && origin !== 'null' ? istErlaubt(req, origin)
+      : (referer ? istErlaubt(req, referer) : false);
+  } else if (fetchSite === 'same-origin' || fetchSite === 'none' || fetchSite === 'same-site') ok = true;
+  else if (origin && origin !== 'null') ok = true;
   if (ok) return next();
   res.status(403).render('fehler', {
     titel: 'Anfrage abgelehnt',

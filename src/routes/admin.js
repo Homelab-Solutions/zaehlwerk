@@ -1072,8 +1072,7 @@ async function ladeMesswerteTabelle(query) {
     if (suche) {
       q = q.where((b) => {
         b.where('meters.number', 'like', `%${suche}%`)
-          .orWhere('meters.anzeige_bezeichnung', 'like', `%${suche}%`)
-          .orWhere('readings.bemerkung', 'like', `%${suche}%`);
+          .orWhere('meters.anzeige_bezeichnung', 'like', `%${suche}%`);
       });
     }
     if (query.gruppe) q = q.where('meters.group_id', Number(query.gruppe));

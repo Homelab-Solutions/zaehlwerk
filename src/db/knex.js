@@ -39,7 +39,9 @@ function buildKnexConfig() {
   };
 }
 
-const knex = require('knex')(buildKnexConfig());
+const ruhe = require('../lib/ruhe');
+const knex = require('knex')({ ...buildKnexConfig(), postProcessResponse: (ergebnis) => ruhe.entschluesseleWerte(ergebnis) });
+ruhe.installiere(knex);
 
 // Zeitwert fuer DATETIME-Spalten bindbar machen: mysql2/MariaDB lehnt ISO-Strings
 // mit "T"/"Z" ab (Incorrect datetime value), nimmt aber ein Date-Objekt (timezone 'Z').

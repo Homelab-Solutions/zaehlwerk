@@ -206,7 +206,7 @@ router.post('/messwerte', requireAuth, async (req, res) => {
           filename: zielName,
           original_name: path.basename(tmpPath),
           mime: ext === '.png' ? 'image/png' : 'image/jpeg',
-          size: fs.statSync(path.join(config.UPLOADS_DIR, zielName)).size,
+          size: require('../lib/ruhe').groesse(path.join(config.UPLOADS_DIR, zielName)),
           reading_id: id,
           created_by: req.user.id,
         });

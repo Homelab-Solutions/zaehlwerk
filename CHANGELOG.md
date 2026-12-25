@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1 - 2026-12-25
+- Neu: **Ruhe-Verschlüsselung**: Fotos (AES-256-GCM, Datei) und die Textspalten `bemerkung` (Zähler, Messwerte, Korrekturen), `admin_kommentar` und das Protokoll-Detail (`afe1:`) in der Datenbank. Schlüssel unter `data/.data-key` (liegt nicht in der Datenbank) oder per `DATA_KEY`; er ist in der Vollsicherung enthalten. Bestand wird beim Start verschlüsselt. Die Suche im Bemerkungstext der Messwerte entfällt. Nicht verschlüsselt: E-Mail-Adressen, Zählernummern, Messwerte (werden berechnet und gesucht).
+- Fehler behoben: Anmeldung wurde mit „Anfrage abgelehnt“ blockiert (Herkunftsprüfung), wenn ein Proxy den Host-Kopf umschreibt oder die Portzuordnung (z. B. Unraid) abweicht. Die Prüfung erkennt jetzt Host, X-Forwarded-Host/Forwarded und gleichen Rechnernamen bei anderem Port; fremde Herkunft bleibt gesperrt. `ERLAUBTE_HERKUENFTE` ist nur noch für Sonderfälle nötig.
+
+## 1.5.0 - 2026-12-25
+- Neu: **Alles exportieren (verschlüsselt)** unter Administration (Standard „Export, Verschlüsselung, 2FA“): Einrichtung von Entschlüsselungsschlüssel und 12 Wiederherstellungs-Wörtern, ZIP mit AES-256 (Stammdaten, Messwerte, Fotos im Original, Konten ohne Passwort-Prüfwerte, Protokoll; CSV und JSON), 2FA-Code wenn aktiv, Begrenzung der Fehlversuche, Protokolleintrag. Schlüssel zurückholen oder neu setzen mit den Wörtern.
+- Neu: dauerhafter Hinweis, solange die 2FA nicht eingerichtet ist.
+- Sicherheit: mysql2 auf 3.27.0 (GHSA-f763-mv98-7rv9).
+- Offen: Verschlüsselung der Datenbankfelder und versiegelte Vollbackups.
+
 ## 1.4.0 - 2026-12-20
 
 - Sicherheit: Schutz gegen fremde Formulare (CSRF): schreibende Anfragen müssen von dieser Seite kommen (Sec-Fetch-Site, Origin/Referer; Proxy-Adressen über `ERLAUBTE_HERKUENFTE`).

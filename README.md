@@ -2,8 +2,7 @@
 
 Zählerstände eines Hauses (auch mit Mietwohnung) erfassen und auswerten: Wasser, Heizung, Gas und Strom. Übersicht mit Verbrauch, Diagramme mit Vorjahresvergleich und Prognose, Statistik, Import/Export, Eichfrist-Erinnerung per E-Mail. Läuft als Docker-Container mit SQLite (optional MariaDB).
 
-![Dashboard](docs/screenshots/01-dashboard.png)
-
+![Zählwerk](docs/screenshots/titelbild-zaehlwerk.png)
 ## Funktionen
 
 - Übersicht je Zählergruppe (z. B. Haupthaus, Mietwohnung) mit Stand, Datum und Verbrauch; Klick zeigt Verlauf, Schätzung für heute und 6-Monats-Prognose.

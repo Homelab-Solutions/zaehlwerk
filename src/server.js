@@ -45,6 +45,7 @@ async function bootstrapAdmin() {
 
 async function main() {
   await knex.migrate.latest();
+  await require('./lib/ruhe').verschluesseleBestand(knex);
   await seed.runSeeds(knex);
   await bootstrapAdmin();
 
@@ -146,6 +147,7 @@ async function main() {
   app.use('/', require('./routes/charts'));
   app.use('/', require('./routes/importExport'));
   app.use('/', require('./routes/rechtliches'));
+  app.use('/', require('./routes/exportStandard'));
   app.use('/admin', require('./routes/admin'));
   app.use('/api/v1', require('./routes/apiLese'));
 

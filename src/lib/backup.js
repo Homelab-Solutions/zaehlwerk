@@ -101,6 +101,9 @@ async function erzeugeVollbackup() {
     if (fs.existsSync(secrets.SECRETS_FILE)) {
       archive.file(secrets.SECRETS_FILE, { name: 'secrets.json' });
     }
+    // Schlüssel der Ruhe-Verschlüsselung (Fotos, Textspalten): ohne ihn wäre die Sicherung nicht lesbar.
+    const datenKeyDatei = path.join(config.DATA_DIR, '.data-key');
+    if (fs.existsSync(datenKeyDatei)) archive.file(datenKeyDatei, { name: 'data-key' });
 
     archive.finalize();
   });
@@ -170,6 +173,8 @@ async function bereiteRestoreVor(zipBuffer) {
       const ziel = sichererZielpfad(vorlagenStaging, rel);
       await schreibeEintragAlsDatei(datei, ziel);
       hatVorlagen = true;
+    } else if (datei.path === 'data-key') {
+      await schreibeEintragAlsDatei(datei, path.join(stagingDir, 'data-key'), 0o600);
     } else if (datei.path === 'secrets.json') {
       await schreibeEintragAlsDatei(datei, path.join(stagingDir, 'secrets.json'), 0o600);
       hatSecrets = true;
@@ -250,6 +255,13 @@ async function wendeRestoreAn(stagingDir) {
     fs.mkdirSync(config.TMP_UPLOADS_DIR, { recursive: true });
     ergebnis.vorlagenSicherung = ersetzeVerzeichnisMitSicherung(path.join(stagingDir, 'vorlagen'), config.TEMPLATES_DIR);
 
+    const stagedKey = path.join(stagingDir, 'data-key');
+    if (fs.existsSync(stagedKey)) {
+      const keyZiel = path.join(config.DATA_DIR, '.data-key');
+      if (fs.existsSync(keyZiel)) fs.copyFileSync(keyZiel, keyZiel + `.vor-restore-${Date.now()}`);
+      fs.copyFileSync(stagedKey, keyZiel);
+      fs.chmodSync(keyZiel, 0o600);
+    }
     const stagedSecrets = path.join(stagingDir, 'secrets.json');
     if (fs.existsSync(stagedSecrets)) {
       if (fs.existsSync(secrets.SECRETS_FILE)) {

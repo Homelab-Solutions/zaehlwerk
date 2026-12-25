@@ -47,4 +47,5 @@
 </header>
 <script src="/static/js/nav.js"></script>
 <% } %>
+<% if (typeof user !== 'undefined' && user && !user.totp_enabled && !pfadAktuell.startsWith('/konto/2fa')) { %><div class="karte" role="status" style="border-left:4px solid #b3261e"><strong>Zwei-Faktor-Anmeldung ist noch nicht eingerichtet.</strong> Ohne sie genügt ein gestohlenes oder erratenes Passwort für den Zugriff auf deine Daten. Die Verantwortung für den Schutz der Daten liegt bei dir als Betreiber bzw. Nutzer. <a href="/konto/2fa">Jetzt einrichten</a></div><% } %>
 <main class="inhalt<%= typeof breit !== 'undefined' && breit ? ' inhalt-breit' : '' %>">

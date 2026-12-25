@@ -10,6 +10,7 @@ const audit = require('../lib/audit');
 const ai = require('../lib/ai');
 const aiStatus = require('../lib/ai/status');
 
+const ruheFoto = require('../lib/ruhe');
 const router = express.Router();
 
 // Reine Hintergrundpruefung der KI-Erreichbarkeit/Konfiguration (Auftrag
@@ -37,7 +38,7 @@ router.post('/api/fotos/analysieren', requireAuth, upload.single('foto'), async 
   const tempId = crypto.randomUUID();
   const tempPath = path.join(config.TMP_UPLOADS_DIR, tempId + ext);
   fs.mkdirSync(config.TMP_UPLOADS_DIR, { recursive: true });
-  fs.writeFileSync(tempPath, req.file.buffer);
+  await ruheFoto.schreibeFoto(req.file.buffer, tempPath);
 
   const antwort = { tempId, vorschlag: null, kiStatus: 'nicht_konfiguriert', meldung: null };
   try {
@@ -85,7 +86,7 @@ router.get('/fotos/:id', requireAuth, async (req, res) => {
   if (!foto) return res.status(404).send('nicht gefunden');
   const dateipfad = path.join(config.UPLOADS_DIR, foto.filename);
   if (!fs.existsSync(dateipfad)) return res.status(404).send('Datei fehlt');
-  res.sendFile(dateipfad);
+  ruheFoto.sendeFoto(res, dateipfad);
 });
 
 module.exports = router;
