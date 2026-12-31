@@ -11,6 +11,13 @@ const ai = require('../lib/ai');
 const aiStatus = require('../lib/ai/status');
 
 const ruheFoto = require('../lib/ruhe');
+
+// Dateisignatur muss zum gemeldeten Typ passen (der Typ allein kommt vom Client)
+const SIGNATUR = {
+  'image/jpeg': (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  'image/webp': (b) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP',
+};
 const router = express.Router();
 
 // Reine Hintergrundpruefung der KI-Erreichbarkeit/Konfiguration (Auftrag
@@ -32,7 +39,7 @@ const upload = multer({
 // gespeichert wird es erst, wenn der Nutzer das beim Speichern des Messwerts
 // ausdruecklich waehlt (siehe routes/readings.js).
 router.post('/api/fotos/analysieren', requireAuth, upload.single('foto'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Kein gueltiges Bild (erlaubt: JPEG, PNG, WebP, max. 8 MB).' });
+  if (!req.file || !SIGNATUR[req.file.mimetype](req.file.buffer)) return res.status(400).json({ error: 'Kein gueltiges Bild (erlaubt: JPEG, PNG, WebP, max. 8 MB).' });
 
   const ext = ERLAUBTE_MIME[req.file.mimetype];
   const tempId = crypto.randomUUID();

@@ -16,6 +16,7 @@ const { hashPassword } = require('./lib/auth');
 const auth = require('./lib/auth');
 const scheduler = require('./lib/scheduler');
 const importTempStore = require('./lib/importTempStore');
+const { erzeugeSchutz, haerteServer } = require('./lib/schutz.cjs');
 
 for (const dir of [config.DATA_DIR, config.UPLOADS_DIR, config.TMP_UPLOADS_DIR, config.TEMPLATES_DIR, config.EXPORTS_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
@@ -60,6 +61,27 @@ async function main() {
   else if (trustProxy === 'true') app.set('trust proxy', 1);
   else if (trustProxy === '' && process.env.SESSION_COOKIE_SECURE === 'true') app.set('trust proxy', 1);
   app.disable('x-powered-by');
+
+  // Schutz gegen Suchlaeufe, Rateversuche, Massen-Registrierung (interne Adressen nie gesperrt)
+  const settings = require('./lib/settings');
+  app.locals.registrierungMax = 10;
+  const schutz = erzeugeSchutz({
+    hinterProxy: process.env.HINTER_PROXY !== '0',
+    maxJeMinute: 1200,
+    registrierungenJeStunde: () => app.locals.registrierungMax,
+    eigeneWege: ['/vendor/chartjs/'],
+    entsperrDatei: path.join(config.DATA_DIR, 'entsperren.txt'),
+    melde: async (eintraege) => {
+      const text = eintraege.map((e) => `${e.adresse}: ${e.grund}${e.bis ? ` (gesperrt bis ${e.bis})` : ''}`).join('\n');
+      console.log('[schutz]\n' + text);
+      const admins = await knex('users').where({ role: 'admin', active: true }).select('email');
+      for (const { email } of admins) {
+        if (String(email).includes('@')) await require('./lib/mailer').sendMail({ to: email, subject: `[${config.PRODUCT_NAME}] Schutzmeldung`, text });
+      }
+    },
+  });
+  app.locals.schutz = schutz;
+  app.use(schutz.middleware);
   // In allen Views verfuegbar: Anzeige von Messwerten (nachgestellte Null-
   // Dezimalstellen weglassen, Schaetzungen ganzzahlig) - Auftrag "Zahlen- und
   // Datumsformate".
@@ -161,9 +183,10 @@ async function main() {
     res.status(500).render('fehler', { titel: 'Fehler', nachricht: 'Es ist ein unerwarteter Fehler aufgetreten.' });
   });
 
-  app.listen(config.PORT, '0.0.0.0', () => {
+  const server = app.listen(config.PORT, '0.0.0.0', () => {
     console.log(`Zaehlwerk laeuft auf 0.0.0.0:${config.PORT} (DB_DRIVER=${config.DB_DRIVER})`);
   });
+  haerteServer(server, { requestMs: 2 * 3600e3 }); // grosszuegig wegen Vollbackup-Uploads bis 500 MB
 
   scheduler.start();
   setInterval(importTempStore.aufraeumen, 30 * 60 * 1000);

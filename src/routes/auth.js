@@ -49,6 +49,11 @@ router.post('/registrieren', async (req, res) => {
   await knex('users').where({ pending: true }).where('created_at', '<', new Date(jetzt - PENDING_TAGE * 864e5)).del();
   const [{ n }] = await knex('users').where({ pending: true }).count('id as n');
   if (Number(n) >= MAX_PENDING) return zeige(503, 'Zurzeit sind keine neuen Anträge möglich. Bitte später erneut versuchen.', null);
+  // Gesamtgrenze je Stunde (vom Administrator einstellbar)
+  const roh = await settings.get('registrierung_max');
+  req.app.locals.registrierungMax = roh ? Number(roh) : 10;
+  const reg = req.app.locals.schutz.registrierung(req.schutzQuelle);
+  if (!reg.ok) return zeige(reg.status, reg.meldung, null);
   if (!(await knex('users').whereRaw('lower(email) = ?', [email]).first())) {
     await knex('users').insert({ email, password_hash: await hashPassword(passwort), role: 'user', active: false, pending: true });
     await audit.log(null, 'registrierung_beantragt', { email });
@@ -70,6 +75,7 @@ router.post('/login', async (req, res) => {
   }
   const ok = Boolean(user && user.active && passwortOk);
   if (!ok) {
+    req.app.locals.schutz.vermerke(req.schutzQuelle, 'abgewiesen');
     await audit.log(user ? user.id : null, 'login_fehlgeschlagen', { email: email.slice(0, 190) });
     return loginSeite(res, 401, 'E-Mail oder Passwort ist falsch, oder das Konto ist deaktiviert.');
   }
@@ -100,6 +106,7 @@ router.post('/login/2fa', async (req, res) => {
   const user = await knex('users').where({ id: p.userId }).first();
   if (!user || !user.active || !user.totp_enabled || !(await zf.pruefeEingabe(user, req.body.code))) {
     p.versuche += 1;
+    req.app.locals.schutz.vermerke(req.schutzQuelle, 'abgewiesen');
     await audit.log(p.userId, 'login_2fa_fehlgeschlagen', null);
     return res.status(401).render('login_2fa', { titel: 'Zweiter Faktor', fehler: 'Der Code stimmt nicht.' });
   }

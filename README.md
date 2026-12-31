@@ -11,7 +11,7 @@ Zählerstände eines Hauses (auch mit Mietwohnung) erfassen und auswerten: Wasse
 - Zählerverwaltung mit Eichfristen, Zählerwechsel, eigene Zählerarten und Gruppen.
 - Benutzer mit Rechten je Zählergruppe, Registrierung (vom Administrator schaltbar, Freigabe nötig).
 - Import/Export (JSON, CSV, Excel), Vollbackup mit Wiederherstellung, Wechsel SQLite ↔ MariaDB in der Oberfläche.
-- Sicherheit: Erstzugang mit Pflichtwechsel, 2FA (Authenticator-App, Wiederherstellungscodes), Schutz gegen fremde Formulare (CSRF), Content-Security-Policy, Begrenzung der Anmeldeversuche.
+- Sicherheit: Erstzugang mit Pflichtwechsel, 2FA (Authenticator-App, Wiederherstellungscodes), Schutz gegen fremde Formulare (CSRF), Content-Security-Policy, Begrenzung der Anmeldeversuche, Sperre gegen Suchläufe und Rateversuche von außen (interne Netze nie; Entsperren: Adresse in `data/entsperren.txt` schreiben), Grenze für Kontoanträge.
 - Sieben Designs (Dunkel, Hell, Grau, Hoher Kontrast, Natur, Neon, Automatisch), für Telefon und Desktop.
 
 ## Schnellstart
@@ -36,6 +36,7 @@ Fast alles wird in der Oberfläche unter **Administration** eingestellt (Benutze
 | `DB_DRIVER` | `sqlite` (Standard) oder `mariadb`, dann `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
 | `ADMIN_INITIAL_EMAIL`, `ADMIN_INITIAL_PASSWORD` | Statt `admin`/`admin` ein eigenes erstes Konto anlegen |
 | `TRUST_PROXY` | Hinter einem Reverse Proxy: `1` (Anzahl der Proxys) |
+| `HINTER_PROXY` | `0`, wenn `X-Forwarded-For` eines internen Proxys nicht ausgewertet werden soll (Schutz vor Suchläufen) |
 | `SESSION_COOKIE_SECURE` | `true`, wenn nur per HTTPS zugegriffen wird |
 | `ERLAUBTE_HERKUENFTE` | Nur nötig, wenn der Proxy den Host-Kopf umschreibt: öffentliche Adresse, z. B. `https://zaehler.example.org` |
 | `PRODUCT_NAME` | Angezeigter Name (Standard „Zählwerk“) |

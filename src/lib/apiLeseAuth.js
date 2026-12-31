@@ -76,6 +76,7 @@ async function requireApiKey(req, res, next) {
 
     if (!treffer || !gespeicherterHash) {
       vermerkeFehlversuch(ip);
+      req.app.locals.schutz.vermerke(req.schutzQuelle, 'abgewiesen');
       await audit.log(null, 'api_lese_fehlgeschlagen', { ip, grund: !treffer ? 'kein_schluessel_uebergeben' : 'kein_schluessel_konfiguriert' });
       return res.status(401).json({ error: 'Nicht autorisiert.' });
     }
@@ -83,6 +84,7 @@ async function requireApiKey(req, res, next) {
     const praesentierterHash = hasheSchluessel(treffer[1]);
     if (!vergleicheSicher(praesentierterHash, gespeicherterHash)) {
       vermerkeFehlversuch(ip);
+      req.app.locals.schutz.vermerke(req.schutzQuelle, 'abgewiesen');
       await audit.log(null, 'api_lese_fehlgeschlagen', { ip, grund: 'schluessel_ungueltig' });
       return res.status(401).json({ error: 'Nicht autorisiert.' });
     }

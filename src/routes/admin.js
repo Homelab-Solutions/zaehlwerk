@@ -61,7 +61,7 @@ async function ladeBenutzerMitGruppenrechten() {
 router.get('/benutzer', async (req, res) => {
   const benutzer = await ladeBenutzerMitGruppenrechten();
   const gruppen = await knex('meter_groups').where({ active: true }).orderBy('sort_order');
-  res.render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: null, erfolg: null, erzwungen: await require('../lib/zweiFaktor').istErzwungen(), registrierung: (await require('../lib/settings').get('registrierung_aktiv')) === 'true' });
+  res.render('admin/benutzer', { titel: 'Benutzerverwaltung', benutzer, gruppen, fehler: null, erfolg: null, erzwungen: await require('../lib/zweiFaktor').istErzwungen(), registrierung: (await require('../lib/settings').get('registrierung_aktiv')) === 'true', registrierungMax: (await require('../lib/settings').get('registrierung_max')) || '10' });
 });
 
 router.post('/benutzer', async (req, res) => {
@@ -101,6 +101,8 @@ router.post('/benutzer/:id/2fa-zuruecksetzen', async (req, res) => {
 router.post('/registrierung', async (req, res) => {
   const an = req.body.registrierung === '1';
   await require('../lib/settings').set('registrierung_aktiv', an ? 'true' : 'false');
+  const max = String(req.body.registrierung_max ?? '').trim();
+  if (/^\d{1,4}$/.test(max) && Number(max) <= 1000) await require('../lib/settings').set('registrierung_max', String(Number(max)));
   await audit.log(req.user.id, an ? 'registrierung_eingeschaltet' : 'registrierung_ausgeschaltet', null);
   res.redirect('/admin/benutzer');
 });

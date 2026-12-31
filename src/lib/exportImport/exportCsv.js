@@ -35,7 +35,10 @@ async function readingsAlsCsv() {
     ];
   });
 
-  return stringify([SPALTEN, ...data], { delimiter: ';' });
+  // Formelschutz: Tabellenprogramme fuehren Zellen mit =, +, -, @ aus (Zahlen bleiben Zahlen)
+  const sicher = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v);
+
+  return stringify([SPALTEN, ...data.map((z) => z.map(sicher))], { delimiter: ';' });
 }
 
 module.exports = { readingsAlsCsv, SPALTEN };

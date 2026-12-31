@@ -1,8 +1,14 @@
 # Changelog
 
+## 1.6.0 - 2026-12-30
+
+- Neu: **Schutz gegen Suchläufe und Rateversuche** – typische Angriffswege und viele Fehlanmeldungen sperren die öffentliche Adresse vorübergehend (interne Netze nie). Zeitlimits gegen langsame Verbindungen.
+- Neu: Gesamtgrenze für Kontoanträge je Stunde (Standard 10), unter Administration → Benutzer einstellbar.
+- Sicherheit: Foto-Upload prüft die Dateisignatur; CSV-Export gegen Tabellenformeln geschützt.
+
 ## 1.5.1 - 2026-12-25
 - Neu: **Ruhe-Verschlüsselung**: Fotos (AES-256-GCM, Datei) und die Textspalten `bemerkung` (Zähler, Messwerte, Korrekturen), `admin_kommentar` und das Protokoll-Detail (`afe1:`) in der Datenbank. Schlüssel unter `data/.data-key` (liegt nicht in der Datenbank) oder per `DATA_KEY`; er ist in der Vollsicherung enthalten. Bestand wird beim Start verschlüsselt. Die Suche im Bemerkungstext der Messwerte entfällt. Nicht verschlüsselt: E-Mail-Adressen, Zählernummern, Messwerte (werden berechnet und gesucht).
-- Fehler behoben: Anmeldung wurde mit „Anfrage abgelehnt“ blockiert (Herkunftsprüfung), wenn ein Proxy den Host-Kopf umschreibt oder die Portzuordnung (z. B. Unraid) abweicht. Die Prüfung erkennt jetzt Host, X-Forwarded-Host/Forwarded und gleichen Rechnernamen bei anderem Port; fremde Herkunft bleibt gesperrt. `ERLAUBTE_HERKUENFTE` ist nur noch für Sonderfälle nötig.
+- Fehler behoben: Anmeldung wurde mit „Anfrage abgelehnt“ blockiert (Herkunftsprüfung), wenn ein Proxy den Host-Kopf umschreibt, die Portzuordnung (z. B. Unraid) abweicht oder die App in der Dashboard-Vorschau läuft. Die Prüfung sperrt jetzt nur noch, was der Browser als fremde Seite (cross-site) meldet; Proxy- und Portfälle laufen ohne Einstellung. `ERLAUBTE_HERKUENFTE` ist nur noch für Sonderfälle nötig.
 
 ## 1.5.0 - 2026-12-25
 - Neu: **Alles exportieren (verschlüsselt)** unter Administration (Standard „Export, Verschlüsselung, 2FA“): Einrichtung von Entschlüsselungsschlüssel und 12 Wiederherstellungs-Wörtern, ZIP mit AES-256 (Stammdaten, Messwerte, Fotos im Original, Konten ohne Passwort-Prüfwerte, Protokoll; CSV und JSON), 2FA-Code wenn aktiv, Begrenzung der Fehlversuche, Protokolleintrag. Schlüssel zurückholen oder neu setzen mit den Wörtern.
